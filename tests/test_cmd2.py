@@ -11,11 +11,8 @@ from code import (
 from typing import NoReturn
 from unittest import mock
 
-import pytest
-from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
-from rich.text import Text
-
 import cmd2
+import pytest
 from cmd2 import (
     COMMAND_NAME,
     Cmd2Style,
@@ -27,11 +24,15 @@ from cmd2 import (
     constants,
     exceptions,
     plugin,
-    stylize,
-    utils,
 )
 from cmd2 import rich_utils as ru
 from cmd2 import string_utils as su
+from cmd2 import (
+    stylize,
+    utils,
+)
+from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
+from rich.text import Text
 
 from .conftest import (
     SHORTCUTS_TXT,
@@ -64,7 +65,7 @@ def test_not_in_main_thread(base_app, capsys) -> None:
     # Mock threading.main_thread() to return our fake thread
     saved_main_thread = threading.main_thread
     fake_main = threading.Thread()
-    threading.main_thread = mock.MagicMock(name='main_thread', return_value=fake_main)
+    threading.main_thread = mock.MagicMock(name="main_thread", return_value=fake_main)
 
     with pytest.raises(RuntimeError) as excinfo:
         base_app.cmdloop()
@@ -75,19 +76,19 @@ def test_not_in_main_thread(base_app, capsys) -> None:
 
 
 def test_empty_statement(base_app) -> None:
-    out, _err = run_cmd(base_app, '')
-    expected = normalize('')
+    out, _err = run_cmd(base_app, "")
+    expected = normalize("")
     assert out == expected
 
 
 def test_base_help(base_app) -> None:
-    out, _err = run_cmd(base_app, 'help')
+    out, _err = run_cmd(base_app, "help")
     assert base_app.last_result is True
     verify_help_text(base_app, out)
 
 
 def test_base_help_verbose(base_app) -> None:
-    out, _err = run_cmd(base_app, 'help -v')
+    out, _err = run_cmd(base_app, "help -v")
     assert base_app.last_result is True
     verify_help_text(base_app, out)
 
@@ -96,31 +97,31 @@ def test_base_help_verbose(base_app) -> None:
     help_doc += "\n:param fake param"
     base_app.do_help.__func__.__doc__ = help_doc
 
-    out, _err = run_cmd(base_app, 'help --verbose')
+    out, _err = run_cmd(base_app, "help --verbose")
     assert base_app.last_result is True
     verify_help_text(base_app, out)
-    assert ':param' not in ''.join(out)
+    assert ":param" not in "".join(out)
 
 
 def test_base_argparse_help(base_app) -> None:
     # Verify that "set -h" gives the same output as "help set" and that it starts in a way that makes sense
-    out1, _err1 = run_cmd(base_app, 'set -h')
-    out2, _err2 = run_cmd(base_app, 'help set')
+    out1, _err1 = run_cmd(base_app, "set -h")
+    out2, _err2 = run_cmd(base_app, "help set")
 
     assert out1 == out2
-    assert out1[0].startswith('Usage: set')
-    assert out1[1] == ''
-    assert out1[2].startswith('Set a settable parameter')
+    assert out1[0].startswith("Usage: set")
+    assert out1[1] == ""
+    assert out1[2].startswith("Set a settable parameter")
 
 
 def test_base_invalid_option(base_app) -> None:
-    _out, err = run_cmd(base_app, 'set -z')
-    assert err[0] == 'Usage: set [-h] [param] [value]'
-    assert 'Error: unrecognized arguments: -z' in err[1]
+    _out, err = run_cmd(base_app, "set -z")
+    assert err[0] == "Usage: set [-h] [param] [value]"
+    assert "Error: unrecognized arguments: -z" in err[1]
 
 
 def test_base_shortcuts(base_app) -> None:
-    out, _err = run_cmd(base_app, 'shortcuts')
+    out, _err = run_cmd(base_app, "shortcuts")
     expected = normalize(SHORTCUTS_TXT)
     assert out == expected
     assert base_app.last_result is True
@@ -129,12 +130,12 @@ def test_base_shortcuts(base_app) -> None:
 def test_command_starts_with_shortcut() -> None:
     expected_err = "Invalid command name 'help'"
     with pytest.raises(ValueError, match=expected_err):
-        cmd2.Cmd(shortcuts={'help': 'fake'})
+        cmd2.Cmd(shortcuts={"help": "fake"})
 
 
 def test_base_set(base_app) -> None:
     # Make sure all settables appear in output.
-    out, _err = run_cmd(base_app, 'set')
+    out, _err = run_cmd(base_app, "set")
     settables = sorted(base_app.settables.keys())
 
     # The settables will appear in order in the table.
@@ -155,18 +156,16 @@ def test_base_set(base_app) -> None:
 
 
 def test_set(base_app) -> None:
-    out, _err = run_cmd(base_app, 'set quiet True')
-    expected = normalize(
-        """
+    out, _err = run_cmd(base_app, "set quiet True")
+    expected = normalize("""
 quiet - was: False
 now: True
-"""
-    )
+""")
     assert out == expected
     assert base_app.last_result is True
 
     line_found = False
-    out, _err = run_cmd(base_app, 'set quiet')
+    out, _err = run_cmd(base_app, "set quiet")
     for line in out:
         if "quiet" in line and "True" in line and "False" not in line:
             line_found = True
@@ -174,58 +173,56 @@ now: True
 
     assert line_found
     assert len(base_app.last_result) == 1
-    assert base_app.last_result['quiet'] is True
+    assert base_app.last_result["quiet"] is True
 
 
 def test_set_val_empty(base_app) -> None:
     base_app.editor = "fake"
     _out, _err = run_cmd(base_app, 'set editor ""')
-    assert base_app.editor == ''
+    assert base_app.editor == ""
     assert base_app.last_result is True
 
 
 def test_set_val_is_flag(base_app) -> None:
     base_app.editor = "fake"
     _out, _err = run_cmd(base_app, 'set editor "-h"')
-    assert base_app.editor == '-h'
+    assert base_app.editor == "-h"
     assert base_app.last_result is True
 
 
 def test_set_not_supported(base_app) -> None:
-    _out, err = run_cmd(base_app, 'set qqq True')
-    expected = normalize(
-        """
+    _out, err = run_cmd(base_app, "set qqq True")
+    expected = normalize("""
 Parameter 'qqq' not supported (type 'set' for list of parameters).
-"""
-    )
+""")
     assert err == expected
     assert base_app.last_result is False
 
 
 def test_set_no_settables(base_app) -> None:
     base_app._settables.clear()
-    _out, err = run_cmd(base_app, 'set quiet True')
+    _out, err = run_cmd(base_app, "set quiet True")
     expected = normalize("There are no settable parameters")
     assert err == expected
     assert base_app.last_result is False
 
 
 @pytest.mark.parametrize(
-    ('new_val', 'is_valid', 'expected'),
+    ("new_val", "is_valid", "expected"),
     [
         (ru.AllowStyle.NEVER, True, ru.AllowStyle.NEVER),
-        ('neVeR', True, ru.AllowStyle.NEVER),
+        ("neVeR", True, ru.AllowStyle.NEVER),
         (ru.AllowStyle.TERMINAL, True, ru.AllowStyle.TERMINAL),
-        ('TeRMInal', True, ru.AllowStyle.TERMINAL),
+        ("TeRMInal", True, ru.AllowStyle.TERMINAL),
         (ru.AllowStyle.ALWAYS, True, ru.AllowStyle.ALWAYS),
-        ('AlWaYs', True, ru.AllowStyle.ALWAYS),
-        ('invalid', False, ru.AllowStyle.TERMINAL),
+        ("AlWaYs", True, ru.AllowStyle.ALWAYS),
+        ("invalid", False, ru.AllowStyle.TERMINAL),
     ],
 )
 @with_ansi_style(ru.AllowStyle.TERMINAL)
 def test_set_allow_style(base_app, new_val, is_valid, expected) -> None:
     # Use the set command to alter allow_style
-    out, err = run_cmd(base_app, f'set allow_style {new_val}')
+    out, err = run_cmd(base_app, f"set allow_style {new_val}")
     assert base_app.last_result is is_valid
 
     # Verify the results
@@ -237,19 +234,21 @@ def test_set_allow_style(base_app, new_val, is_valid, expected) -> None:
 
 def test_set_with_choices(base_app) -> None:
     """Test choices validation of Settables"""
-    fake_choices = ['valid', 'choices']
+    fake_choices = ["valid", "choices"]
     base_app.fake = fake_choices[0]
 
-    fake_settable = cmd2.Settable('fake', type(base_app.fake), "fake description", base_app, choices=fake_choices)
+    fake_settable = cmd2.Settable(
+        "fake", type(base_app.fake), "fake description", base_app, choices=fake_choices
+    )
     base_app.add_settable(fake_settable)
 
     # Try a valid choice
-    _out, err = run_cmd(base_app, f'set fake {fake_choices[1]}')
+    _out, err = run_cmd(base_app, f"set fake {fake_choices[1]}")
     assert base_app.last_result is True
     assert not err
 
     # Try an invalid choice
-    _out, err = run_cmd(base_app, 'set fake bad_value')
+    _out, err = run_cmd(base_app, "set fake bad_value")
     assert base_app.last_result is False
     assert err[0].startswith("Error setting fake: invalid choice")
 
@@ -257,7 +256,11 @@ def test_set_with_choices(base_app) -> None:
 class OnChangeHookApp(cmd2.Cmd):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.add_settable(utils.Settable('quiet', bool, "my description", self, onchange_cb=self._onchange_quiet))
+        self.add_settable(
+            utils.Settable(
+                "quiet", bool, "my description", self, onchange_cb=self._onchange_quiet
+            )
+        )
 
     def _onchange_quiet(self, name, old, new) -> None:
         """Runs when quiet is changed via set command"""
@@ -270,46 +273,44 @@ def onchange_app():
 
 
 def test_set_onchange_hook(onchange_app) -> None:
-    out, _err = run_cmd(onchange_app, 'set quiet True')
-    expected = normalize(
-        """
+    out, _err = run_cmd(onchange_app, "set quiet True")
+    expected = normalize("""
 You changed quiet
 quiet - was: False
 now: True
-"""
-    )
+""")
     assert out == expected
     assert onchange_app.last_result is True
 
 
 def test_base_shell(base_app, monkeypatch) -> None:
     m = mock.Mock()
-    monkeypatch.setattr("{}.Popen".format('subprocess'), m)
-    out, _err = run_cmd(base_app, 'shell echo a')
+    monkeypatch.setattr("{}.Popen".format("subprocess"), m)
+    out, _err = run_cmd(base_app, "shell echo a")
     assert out == []
     assert m.called
 
 
 def test_shell_last_result(base_app) -> None:
     base_app.last_result = None
-    run_cmd(base_app, 'shell fake')
+    run_cmd(base_app, "shell fake")
     assert base_app.last_result is not None
 
 
 def test_shell_manual_call(base_app) -> None:
     # Verifies crash from Issue #986 doesn't happen
     cmds = ['echo "hi"', 'echo "there"', 'echo "cmd2!"']
-    cmd = ';'.join(cmds)
+    cmd = ";".join(cmds)
 
     base_app.do_shell(cmd)
 
-    cmd = '&&'.join(cmds)
+    cmd = "&&".join(cmds)
 
     base_app.do_shell(cmd)
 
 
 def test_base_error(base_app) -> None:
-    _out, err = run_cmd(base_app, 'meow')
+    _out, err = run_cmd(base_app, "meow")
     assert "is not a recognized command" in err[0]
 
 
@@ -317,7 +318,7 @@ def test_base_error_suggest_command(base_app) -> None:
     try:
         old_suggest_similar_command = base_app.suggest_similar_command
         base_app.suggest_similar_command = True
-        _out, err = run_cmd(base_app, 'historic')
+        _out, err = run_cmd(base_app, "historic")
         assert "history" in err[1]
     finally:
         base_app.suggest_similar_command = old_suggest_similar_command
@@ -325,20 +326,20 @@ def test_base_error_suggest_command(base_app) -> None:
 
 def test_run_script(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'script.txt')
+    filename = os.path.join(test_dir, "script.txt")
 
     assert base_app._script_dir == []
     assert base_app._current_script_dir is None
 
     # Get output out the script
-    script_out, script_err = run_cmd(base_app, f'run_script {filename}')
+    script_out, script_err = run_cmd(base_app, f"run_script {filename}")
     assert base_app.last_result is True
 
     assert base_app._script_dir == []
     assert base_app._current_script_dir is None
 
     # Now run the commands manually and compare their output to script's
-    with open(filename, encoding='utf-8') as file:
+    with open(filename, encoding="utf-8") as file:
         script_commands = file.read().splitlines()
 
     manual_out = []
@@ -353,28 +354,28 @@ def test_run_script(base_app, request) -> None:
 
 
 def test_run_script_with_empty_args(base_app) -> None:
-    _out, err = run_cmd(base_app, 'run_script')
+    _out, err = run_cmd(base_app, "run_script")
     assert "the following arguments are required" in err[1]
     assert base_app.last_result is None
 
 
 def test_run_script_with_invalid_file(base_app, request) -> None:
     # Path does not exist
-    _out, err = run_cmd(base_app, 'run_script does_not_exist.txt')
+    _out, err = run_cmd(base_app, "run_script does_not_exist.txt")
     assert "Problem accessing script from " in err[0]
     assert base_app.last_result is False
 
     # Path is a directory
     test_dir = os.path.dirname(request.module.__file__)
-    _out, err = run_cmd(base_app, f'run_script {test_dir}')
+    _out, err = run_cmd(base_app, f"run_script {test_dir}")
     assert "Problem accessing script from " in err[0]
     assert base_app.last_result is False
 
 
 def test_run_script_with_empty_file(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'scripts', 'empty.txt')
-    out, err = run_cmd(base_app, f'run_script {filename}')
+    filename = os.path.join(test_dir, "scripts", "empty.txt")
+    out, err = run_cmd(base_app, f"run_script {filename}")
     assert not out
     assert not err
     assert base_app.last_result is True
@@ -382,40 +383,40 @@ def test_run_script_with_empty_file(base_app, request) -> None:
 
 def test_run_script_with_binary_file(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'scripts', 'binary.bin')
-    _out, err = run_cmd(base_app, f'run_script {filename}')
+    filename = os.path.join(test_dir, "scripts", "binary.bin")
+    _out, err = run_cmd(base_app, f"run_script {filename}")
     assert "is not an ASCII or UTF-8 encoded text file" in err[0]
     assert base_app.last_result is False
 
 
 def test_run_script_with_python_file(base_app, request, monkeypatch) -> None:
     # Mock out the read_input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='2')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="2")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'pyscript', 'stop.py')
-    _out, err = run_cmd(base_app, f'run_script {filename}')
+    filename = os.path.join(test_dir, "pyscript", "stop.py")
+    _out, err = run_cmd(base_app, f"run_script {filename}")
     assert "appears to be a Python file" in err[0]
     assert base_app.last_result is False
 
 
 def test_run_script_with_utf8_file(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'scripts', 'utf8.txt')
+    filename = os.path.join(test_dir, "scripts", "utf8.txt")
 
     assert base_app._script_dir == []
     assert base_app._current_script_dir is None
 
     # Get output out the script
-    script_out, script_err = run_cmd(base_app, f'run_script {filename}')
+    script_out, script_err = run_cmd(base_app, f"run_script {filename}")
     assert base_app.last_result is True
 
     assert base_app._script_dir == []
     assert base_app._current_script_dir is None
 
     # Now run the commands manually and compare their output to script's
-    with open(filename, encoding='utf-8') as file:
+    with open(filename, encoding="utf-8") as file:
         script_commands = file.read().splitlines()
 
     manual_out = []
@@ -431,8 +432,8 @@ def test_run_script_with_utf8_file(base_app, request) -> None:
 
 def test_scripts_add_to_history(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'scripts', 'help.txt')
-    command = f'run_script {filename}'
+    filename = os.path.join(test_dir, "scripts", "help.txt")
+    command = f"run_script {filename}"
 
     # Add to history
     base_app.scripts_add_to_history = True
@@ -440,7 +441,7 @@ def test_scripts_add_to_history(base_app, request) -> None:
     run_cmd(base_app, command)
     assert len(base_app.history) == 2
     assert base_app.history.get(1).raw == command
-    assert base_app.history.get(2).raw == 'help -v'
+    assert base_app.history.get(2).raw == "help -v"
 
     # Do not add to history
     base_app.scripts_add_to_history = False
@@ -454,10 +455,10 @@ def test_run_script_nested_run_scripts(base_app, request) -> None:
     # Verify that running a script with nested run_script commands works correctly,
     # and runs the nested script commands in the correct order.
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'scripts', 'nested.txt')
+    filename = os.path.join(test_dir, "scripts", "nested.txt")
 
     # Run the top level script
-    initial_run = 'run_script ' + filename
+    initial_run = "run_script " + filename
     run_cmd(base_app, initial_run)
     assert base_app.last_result is True
 
@@ -470,16 +471,18 @@ help
 shortcuts
 _relative_run_script postcmds.txt
 set always_show_hint False"""
-    out, _err = run_cmd(base_app, 'history -s')
+    out, _err = run_cmd(base_app, "history -s")
     assert out == normalize(expected)
 
 
 def test_runcmds_plus_hooks(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    prefilepath = os.path.join(test_dir, 'scripts', 'precmds.txt')
-    postfilepath = os.path.join(test_dir, 'scripts', 'postcmds.txt')
+    prefilepath = os.path.join(test_dir, "scripts", "precmds.txt")
+    postfilepath = os.path.join(test_dir, "scripts", "postcmds.txt")
 
-    base_app.runcmds_plus_hooks(['run_script ' + prefilepath, 'help', 'shortcuts', 'run_script ' + postfilepath])
+    base_app.runcmds_plus_hooks(
+        ["run_script " + prefilepath, "help", "shortcuts", "run_script " + postfilepath]
+    )
     expected = f"""
 run_script {prefilepath}
 set always_show_hint True
@@ -488,7 +491,7 @@ shortcuts
 run_script {postfilepath}
 set always_show_hint False"""
 
-    out, _err = run_cmd(base_app, 'history -s')
+    out, _err = run_cmd(base_app, "history -s")
     assert out == normalize(expected)
 
 
@@ -497,20 +500,22 @@ def test_runcmds_plus_hooks_ctrl_c(base_app, capsys) -> None:
     import types
 
     def do_keyboard_interrupt(self, _) -> NoReturn:
-        raise KeyboardInterrupt('Interrupting this command')
+        raise KeyboardInterrupt("Interrupting this command")
 
     base_app.do_keyboard_interrupt = types.MethodType(do_keyboard_interrupt, base_app)
 
     # Default behavior is to not stop runcmds_plus_hooks() on Ctrl-C
     base_app.history.clear()
-    base_app.runcmds_plus_hooks(['help', 'keyboard_interrupt', 'shortcuts'])
+    base_app.runcmds_plus_hooks(["help", "keyboard_interrupt", "shortcuts"])
     _out, err = capsys.readouterr()
     assert not err
     assert len(base_app.history) == 3
 
     # Ctrl-C should stop runcmds_plus_hooks() in this case
     base_app.history.clear()
-    base_app.runcmds_plus_hooks(['help', 'keyboard_interrupt', 'shortcuts'], stop_on_keyboard_interrupt=True)
+    base_app.runcmds_plus_hooks(
+        ["help", "keyboard_interrupt", "shortcuts"], stop_on_keyboard_interrupt=True
+    )
     _out, err = capsys.readouterr()
     assert err.startswith("Interrupting this command")
     assert len(base_app.history) == 2
@@ -518,20 +523,20 @@ def test_runcmds_plus_hooks_ctrl_c(base_app, capsys) -> None:
 
 def test_relative_run_script(base_app, request) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'script.txt')
+    filename = os.path.join(test_dir, "script.txt")
 
     assert base_app._script_dir == []
     assert base_app._current_script_dir is None
 
     # Get output out the script
-    script_out, script_err = run_cmd(base_app, f'_relative_run_script {filename}')
+    script_out, script_err = run_cmd(base_app, f"_relative_run_script {filename}")
     assert base_app.last_result is True
 
     assert base_app._script_dir == []
     assert base_app._current_script_dir is None
 
     # Now run the commands manually and compare their output to script's
-    with open(filename, encoding='utf-8') as file:
+    with open(filename, encoding="utf-8") as file:
         script_commands = file.read().splitlines()
 
     manual_out = []
@@ -545,11 +550,13 @@ def test_relative_run_script(base_app, request) -> None:
     assert script_err == manual_err
 
 
-@pytest.mark.parametrize('file_name', odd_file_names)
-def test_relative_run_script_with_odd_file_names(base_app, file_name, monkeypatch) -> None:
+@pytest.mark.parametrize("file_name", odd_file_names)
+def test_relative_run_script_with_odd_file_names(
+    base_app, file_name, monkeypatch
+) -> None:
     """Test file names with various patterns"""
     # Mock out the do_run_script call to see what args are passed to it
-    run_script_mock = mock.MagicMock(name='do_run_script')
+    run_script_mock = mock.MagicMock(name="do_run_script")
     monkeypatch.setattr("cmd2.Cmd.do_run_script", run_script_mock)
 
     run_cmd(base_app, f"_relative_run_script {su.quote(file_name)}")
@@ -557,8 +564,8 @@ def test_relative_run_script_with_odd_file_names(base_app, file_name, monkeypatc
 
 
 def test_relative_run_script_requires_an_argument(base_app) -> None:
-    _out, err = run_cmd(base_app, '_relative_run_script')
-    assert 'Error: the following arguments' in err[1]
+    _out, err = run_cmd(base_app, "_relative_run_script")
+    assert "Error: the following arguments" in err[1]
     assert base_app.last_result is None
 
 
@@ -568,15 +575,17 @@ def test_in_script(request) -> None:
             super().__init__(*args, **kwargs)
             self.register_cmdfinalization_hook(self.hook)
 
-        def hook(self: cmd2.Cmd, data: plugin.CommandFinalizationData) -> plugin.CommandFinalizationData:
+        def hook(
+            self: cmd2.Cmd, data: plugin.CommandFinalizationData
+        ) -> plugin.CommandFinalizationData:
             if self.in_script():
                 self.poutput("WE ARE IN SCRIPT")
             return data
 
     hook_app = HookApp()
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'script.txt')
-    out, _err = run_cmd(hook_app, f'run_script {filename}')
+    filename = os.path.join(test_dir, "script.txt")
+    out, _err = run_cmd(hook_app, f"run_script {filename}")
 
     assert "WE ARE IN SCRIPT" in out[-1]
 
@@ -592,7 +601,7 @@ def test_system_exit_in_command(base_app, capsys) -> None:
 
     base_app.do_system_exit = types.MethodType(do_system_exit, base_app)
 
-    stop = base_app.onecmd_plus_hooks('system_exit')
+    stop = base_app.onecmd_plus_hooks("system_exit")
     assert stop
     assert base_app.exit_code == exit_code
 
@@ -610,7 +619,7 @@ def test_passthrough_exception_in_command(base_app) -> None:
     base_app.do_passthrough = types.MethodType(do_passthrough, base_app)
 
     with pytest.raises(OSError, match=expected_err):
-        base_app.onecmd_plus_hooks('passthrough')
+        base_app.onecmd_plus_hooks("passthrough")
 
 
 class RedirectionApp(cmd2.Cmd):
@@ -633,19 +642,19 @@ def redirection_app():
 
 
 def test_output_redirection(redirection_app) -> None:
-    fd, filename = tempfile.mkstemp(prefix='cmd2_test', suffix='.txt')
+    fd, filename = tempfile.mkstemp(prefix="cmd2_test", suffix=".txt")
     os.close(fd)
 
     try:
         # Verify that writing to a file works
-        run_cmd(redirection_app, f'print_output > {filename}')
+        run_cmd(redirection_app, f"print_output > {filename}")
         with open(filename) as f:
             lines = f.read().splitlines()
         assert lines[0] == "print"
         assert lines[1] == "poutput"
 
         # Verify that appending to a file also works
-        run_cmd(redirection_app, f'print_output >> {filename}')
+        run_cmd(redirection_app, f"print_output >> {filename}")
         with open(filename) as f:
             lines = f.read().splitlines()
         assert lines[0] == "print"
@@ -658,20 +667,20 @@ def test_output_redirection(redirection_app) -> None:
 
 def test_output_redirection_custom_stdout(redirection_app) -> None:
     """sys.stdout should not redirect if it's different than self.stdout."""
-    fd, filename = tempfile.mkstemp(prefix='cmd2_test', suffix='.txt')
+    fd, filename = tempfile.mkstemp(prefix="cmd2_test", suffix=".txt")
     os.close(fd)
 
     redirection_app.stdout = io.StringIO()
     try:
         # Verify that we only see output written to self.stdout
-        run_cmd(redirection_app, f'print_output > {filename}')
+        run_cmd(redirection_app, f"print_output > {filename}")
         with open(filename) as f:
             lines = f.read().splitlines()
         assert "print" not in lines
         assert lines[0] == "poutput"
 
         # Verify that appending to a file also works
-        run_cmd(redirection_app, f'print_output >> {filename}')
+        run_cmd(redirection_app, f"print_output >> {filename}")
         with open(filename) as f:
             lines = f.read().splitlines()
         assert "print" not in lines
@@ -682,38 +691,38 @@ def test_output_redirection_custom_stdout(redirection_app) -> None:
 
 
 def test_output_redirection_to_nonexistent_directory(redirection_app) -> None:
-    filename = '~/fakedir/this_does_not_exist.txt'
+    filename = "~/fakedir/this_does_not_exist.txt"
 
-    _out, err = run_cmd(redirection_app, f'print_output > {filename}')
-    assert 'Failed to redirect' in err[0]
+    _out, err = run_cmd(redirection_app, f"print_output > {filename}")
+    assert "Failed to redirect" in err[0]
 
-    _out, err = run_cmd(redirection_app, f'print_output >> {filename}')
-    assert 'Failed to redirect' in err[0]
+    _out, err = run_cmd(redirection_app, f"print_output >> {filename}")
+    assert "Failed to redirect" in err[0]
 
 
 def test_output_redirection_to_too_long_filename(redirection_app) -> None:
     filename = (
-        '~/sdkfhksdjfhkjdshfkjsdhfkjsdhfkjdshfkjdshfkjshdfkhdsfkjhewfuihewiufhweiufhiweufhiuewhiuewhfiuwehfia'
-        'ewhfiuewhfiuewhfiuewhiuewhfiuewhfiuewfhiuwehewiufhewiuhfiweuhfiuwehfiuewfhiuwehiuewfhiuewhiewuhfiueh'
-        'fiuwefhewiuhewiufhewiufhewiufhewiufhewiufhewiufhewiufhewiuhewiufhewiufhewiuheiufhiuewheiwufhewiufheu'
-        'fheiufhieuwhfewiuhfeiufhiuewfhiuewheiwuhfiuewhfiuewhfeiuwfhewiufhiuewhiuewhfeiuwhfiuwehfuiwehfiuehie'
-        'whfieuwfhieufhiuewhfeiuwfhiuefhueiwhfw'
+        "~/sdkfhksdjfhkjdshfkjsdhfkjsdhfkjdshfkjdshfkjshdfkhdsfkjhewfuihewiufhweiufhiweufhiuewhiuewhfiuwehfia"
+        "ewhfiuewhfiuewhfiuewhiuewhfiuewhfiuewfhiuwehewiufhewiuhfiweuhfiuwehfiuewfhiuwehiuewfhiuewhiewuhfiueh"
+        "fiuwefhewiuhewiufhewiufhewiufhewiufhewiufhewiufhewiufhewiuhewiufhewiufhewiuheiufhiuewheiwufhewiufheu"
+        "fheiufhieuwhfewiuhfeiufhiuewfhiuewheiwuhfiuewhfiuewhfeiuwfhewiufhiuewhiuewhfeiuwhfiuwehfuiwehfiuehie"
+        "whfieuwfhieufhiuewhfeiuwfhiuefhueiwhfw"
     )
 
-    _out, err = run_cmd(redirection_app, f'print_output > {filename}')
-    assert 'Failed to redirect' in err[0]
+    _out, err = run_cmd(redirection_app, f"print_output > {filename}")
+    assert "Failed to redirect" in err[0]
 
-    _out, err = run_cmd(redirection_app, f'print_output >> {filename}')
-    assert 'Failed to redirect' in err[0]
+    _out, err = run_cmd(redirection_app, f"print_output >> {filename}")
+    assert "Failed to redirect" in err[0]
 
 
 def test_feedback_to_output_true(redirection_app) -> None:
     redirection_app.feedback_to_output = True
-    f, filename = tempfile.mkstemp(prefix='cmd2_test', suffix='.txt')
+    f, filename = tempfile.mkstemp(prefix="cmd2_test", suffix=".txt")
     os.close(f)
 
     try:
-        run_cmd(redirection_app, f'print_feedback > {filename}')
+        run_cmd(redirection_app, f"print_feedback > {filename}")
         with open(filename) as f:
             content = f.read().splitlines()
         assert "feedback" in content
@@ -723,11 +732,11 @@ def test_feedback_to_output_true(redirection_app) -> None:
 
 def test_feedback_to_output_false(redirection_app) -> None:
     redirection_app.feedback_to_output = False
-    f, filename = tempfile.mkstemp(prefix='feedback_to_output', suffix='.txt')
+    f, filename = tempfile.mkstemp(prefix="feedback_to_output", suffix=".txt")
     os.close(f)
 
     try:
-        _out, err = run_cmd(redirection_app, f'print_feedback > {filename}')
+        _out, err = run_cmd(redirection_app, f"print_feedback > {filename}")
 
         with open(filename) as f:
             content = f.read().splitlines()
@@ -741,10 +750,10 @@ def test_disallow_redirection(redirection_app) -> None:
     # Set allow_redirection to False
     redirection_app.allow_redirection = False
 
-    filename = 'test_allow_redirect.txt'
+    filename = "test_allow_redirect.txt"
 
     # Verify output wasn't redirected
-    out, _err = run_cmd(redirection_app, f'print_output > {filename}')
+    out, _err = run_cmd(redirection_app, f"print_output > {filename}")
     assert "print" in out
     assert "poutput" in out
 
@@ -769,7 +778,7 @@ def test_pipe_to_shell_custom_stdout(redirection_app) -> None:
 
 
 def test_pipe_to_shell_and_redirect(redirection_app) -> None:
-    filename = 'out.txt'
+    filename = "out.txt"
     out, err = run_cmd(redirection_app, f"print_output | sort > {filename}")
     assert not out
     assert not err
@@ -779,7 +788,7 @@ def test_pipe_to_shell_and_redirect(redirection_app) -> None:
 
 def test_pipe_to_shell_error(redirection_app) -> None:
     # Try to pipe command output to a shell command that doesn't exist in order to produce an error
-    out, err = run_cmd(redirection_app, 'print_output | foobarbaz.this_does_not_exist')
+    out, err = run_cmd(redirection_app, "print_output | foobarbaz.this_does_not_exist")
     assert not out
     assert "Pipe process exited with code" in err[0]
 
@@ -798,16 +807,19 @@ else:
     can_paste = True
 
 
-@pytest.mark.skipif(not can_paste, reason="Pyperclip could not find a copy/paste mechanism for your system")
+@pytest.mark.skipif(
+    not can_paste,
+    reason="Pyperclip could not find a copy/paste mechanism for your system",
+)
 def test_send_to_paste_buffer(redirection_app) -> None:
     # Test writing to the PasteBuffer/Clipboard
-    run_cmd(redirection_app, 'print_output >')
+    run_cmd(redirection_app, "print_output >")
     lines = cmd2.cmd2.get_paste_buffer().splitlines()
     assert lines[0] == "print"
     assert lines[1] == "poutput"
 
     # Test appending to the PasteBuffer/Clipboard
-    run_cmd(redirection_app, 'print_output >>')
+    run_cmd(redirection_app, "print_output >>")
     lines = cmd2.cmd2.get_paste_buffer().splitlines()
     assert lines[0] == "print"
     assert lines[1] == "poutput"
@@ -815,19 +827,22 @@ def test_send_to_paste_buffer(redirection_app) -> None:
     assert lines[3] == "poutput"
 
 
-@pytest.mark.skipif(not can_paste, reason="Pyperclip could not find a copy/paste mechanism for your system")
+@pytest.mark.skipif(
+    not can_paste,
+    reason="Pyperclip could not find a copy/paste mechanism for your system",
+)
 def test_send_to_paste_buffer_custom_stdout(redirection_app) -> None:
     """sys.stdout should not redirect if it's different than self.stdout."""
     redirection_app.stdout = io.StringIO()
 
     # Verify that we only see output written to self.stdout
-    run_cmd(redirection_app, 'print_output >')
+    run_cmd(redirection_app, "print_output >")
     lines = cmd2.cmd2.get_paste_buffer().splitlines()
     assert "print" not in lines
     assert lines[0] == "poutput"
 
     # Test appending to the PasteBuffer/Clipboard
-    run_cmd(redirection_app, 'print_output >>')
+    run_cmd(redirection_app, "print_output >>")
     lines = cmd2.cmd2.get_paste_buffer().splitlines()
     assert "print" not in lines
     assert lines[0] == "poutput"
@@ -836,18 +851,18 @@ def test_send_to_paste_buffer_custom_stdout(redirection_app) -> None:
 
 def test_get_paste_buffer_exception(redirection_app, mocker, capsys) -> None:
     # Force get_paste_buffer to throw an exception
-    pastemock = mocker.patch('pyperclip.paste')
-    pastemock.side_effect = ValueError('foo')
+    pastemock = mocker.patch("pyperclip.paste")
+    pastemock.side_effect = ValueError("foo")
 
     # Redirect command output to the clipboard
-    redirection_app.onecmd_plus_hooks('print_output > ')
+    redirection_app.onecmd_plus_hooks("print_output > ")
 
     # Make sure we got the exception output
     out, err = capsys.readouterr()
-    assert out == ''
+    assert out == ""
     # this just checks that cmd2 is surfacing whatever error gets raised by pyperclip.paste
-    assert 'ValueError' in err
-    assert 'foo' in err
+    assert "ValueError" in err
+    assert "foo" in err
 
 
 def test_allow_clipboard_initializer(redirection_app) -> None:
@@ -862,25 +877,23 @@ def test_allow_clipboard_initializer(redirection_app) -> None:
 # work in the test environment, like we do for test_send_to_paste_buffer()
 def test_allow_clipboard(base_app) -> None:
     base_app.allow_clipboard = False
-    out, err = run_cmd(base_app, 'help >')
+    out, err = run_cmd(base_app, "help >")
     assert not out
     assert "Clipboard access not allowed" in err
 
 
 def test_base_timing(base_app) -> None:
     base_app.feedback_to_output = False
-    out, err = run_cmd(base_app, 'set timing True')
-    expected = normalize(
-        """timing - was: False
+    out, err = run_cmd(base_app, "set timing True")
+    expected = normalize("""timing - was: False
 now: True
-"""
-    )
+""")
     assert out == expected
 
-    if sys.platform == 'win32':
-        assert err[0].startswith('Elapsed: 0:00:00')
+    if sys.platform == "win32":
+        assert err[0].startswith("Elapsed: 0:00:00")
     else:
-        assert err[0].startswith('Elapsed: 0:00:00.0')
+        assert err[0].startswith("Elapsed: 0:00:00.0")
 
 
 def test_base_debug(base_app) -> None:
@@ -888,41 +901,42 @@ def test_base_debug(base_app) -> None:
     base_app.editor = None
 
     # Make sure we get an exception, but cmd2 handles it
-    out, err = run_cmd(base_app, 'edit')
+    out, err = run_cmd(base_app, "edit")
     assert "ValueError: Please use 'set editor'" in err[0]
     assert "To enable full traceback" in err[3]
 
     # Set debug true
-    out, err = run_cmd(base_app, 'set debug True')
-    expected = normalize(
-        """
+    out, err = run_cmd(base_app, "set debug True")
+    expected = normalize("""
 debug - was: False
 now: True
-"""
-    )
+""")
     assert out == expected
 
     # Verify that we now see the exception traceback
-    out, err = run_cmd(base_app, 'edit')
-    assert 'Traceback (most recent call last)' in err[0]
+    out, err = run_cmd(base_app, "edit")
+    assert "Traceback (most recent call last)" in err[0]
 
 
 def test_debug_not_settable(base_app) -> None:
     # Set debug to False and make it unsettable
     base_app.debug = False
-    base_app.remove_settable('debug')
+    base_app.remove_settable("debug")
 
     # Cause an exception by setting editor to None and running edit
     base_app.editor = None
-    _out, err = run_cmd(base_app, 'edit')
+    _out, err = run_cmd(base_app, "edit")
 
     # Since debug is unsettable, the user will not be given the option to enable a full traceback
-    assert err == ["ValueError: Please use 'set editor' to specify your text editing program of", 'choice.']
+    assert err == [
+        "ValueError: Please use 'set editor' to specify your text editing program of",
+        "choice.",
+    ]
 
 
 def test_blank_exception(mocker, base_app):
     mocker.patch("cmd2.Cmd.do_help", side_effect=Exception)
-    _out, err = run_cmd(base_app, 'help')
+    _out, err = run_cmd(base_app, "help")
 
     # When an exception has no message, the first error line is just its type.
     assert err[0] == "Exception"
@@ -930,49 +944,49 @@ def test_blank_exception(mocker, base_app):
 
 def test_remove_settable_keyerror(base_app) -> None:
     with pytest.raises(KeyError):
-        base_app.remove_settable('fake')
+        base_app.remove_settable("fake")
 
 
 def test_edit_file(base_app, request, monkeypatch) -> None:
     # Set a fake editor just to make sure we have one.  We aren't really going to call it due to the mock
-    base_app.editor = 'fooedit'
+    base_app.editor = "fooedit"
 
     # Mock out the subprocess.Popen call so we don't actually open an editor
-    m = mock.MagicMock(name='Popen')
+    m = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", m)
 
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'script.txt')
+    filename = os.path.join(test_dir, "script.txt")
 
-    run_cmd(base_app, f'edit {filename}')
+    run_cmd(base_app, f"edit {filename}")
 
     # We think we have an editor, so should expect a Popen call
     m.assert_called_once()
 
 
-@pytest.mark.parametrize('file_name', odd_file_names)
+@pytest.mark.parametrize("file_name", odd_file_names)
 def test_edit_file_with_odd_file_names(base_app, file_name, monkeypatch) -> None:
     """Test editor and file names with various patterns"""
     # Mock out the do_shell call to see what args are passed to it
-    shell_mock = mock.MagicMock(name='do_shell')
+    shell_mock = mock.MagicMock(name="do_shell")
     monkeypatch.setattr("cmd2.Cmd.do_shell", shell_mock)
 
-    base_app.editor = 'fooedit'
-    file_name = su.quote('nothingweird.py')
+    base_app.editor = "fooedit"
+    file_name = su.quote("nothingweird.py")
     run_cmd(base_app, f"edit {su.quote(file_name)}")
     shell_mock.assert_called_once_with(f'"fooedit" {su.quote(file_name)}')
 
 
 def test_edit_file_with_spaces(base_app, request, monkeypatch) -> None:
     # Set a fake editor just to make sure we have one.  We aren't really going to call it due to the mock
-    base_app.editor = 'fooedit'
+    base_app.editor = "fooedit"
 
     # Mock out the subprocess.Popen call so we don't actually open an editor
-    m = mock.MagicMock(name='Popen')
+    m = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", m)
 
     test_dir = os.path.dirname(request.module.__file__)
-    filename = os.path.join(test_dir, 'my commands.txt')
+    filename = os.path.join(test_dir, "my commands.txt")
 
     run_cmd(base_app, f'edit "{filename}"')
 
@@ -982,13 +996,13 @@ def test_edit_file_with_spaces(base_app, request, monkeypatch) -> None:
 
 def test_edit_blank(base_app, monkeypatch) -> None:
     # Set a fake editor just to make sure we have one.  We aren't really going to call it due to the mock
-    base_app.editor = 'fooedit'
+    base_app.editor = "fooedit"
 
     # Mock out the subprocess.Popen call so we don't actually open an editor
-    m = mock.MagicMock(name='Popen')
+    m = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", m)
 
-    run_cmd(base_app, 'edit')
+    run_cmd(base_app, "edit")
 
     # We have an editor, so should expect a Popen call
     m.assert_called_once()
@@ -996,7 +1010,7 @@ def test_edit_blank(base_app, monkeypatch) -> None:
 
 def test_base_py_interactive(base_app) -> None:
     # Mock out the InteractiveConsole.interact() call so we don't actually wait for a user's response on stdin
-    m = mock.MagicMock(name='interact')
+    m = mock.MagicMock(name="interact")
     InteractiveConsole.interact = m
 
     run_cmd(base_app, "py")
@@ -1006,13 +1020,13 @@ def test_base_py_interactive(base_app) -> None:
 
 
 def test_base_cmdloop_with_startup_commands() -> None:
-    intro = 'Hello World, this is an intro ...'
+    intro = "Hello World, this is an intro ..."
 
     # Need to patch sys.argv so cmd2 doesn't think it was called with arguments equal to the py.test args
-    testargs = ["prog", 'quit']
-    expected = intro + '\n'
+    testargs = ["prog", "quit"]
+    expected = intro + "\n"
 
-    with mock.patch.object(sys, 'argv', testargs):
+    with mock.patch.object(sys, "argv", testargs):
         app = create_outsim_app()
 
     app.use_rawinput = True
@@ -1027,17 +1041,17 @@ def test_base_cmdloop_with_startup_commands() -> None:
 def test_base_cmdloop_without_startup_commands(monkeypatch) -> None:
     # Need to patch sys.argv so cmd2 doesn't think it was called with arguments equal to the py.test args
     testargs = ["prog"]
-    with mock.patch.object(sys, 'argv', testargs):
+    with mock.patch.object(sys, "argv", testargs):
         app = create_outsim_app()
 
     app.use_rawinput = True
-    app.intro = 'Hello World, this is an intro ...'
+    app.intro = "Hello World, this is an intro ..."
 
     # Mock out the read_input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='quit')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="quit")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    expected = app.intro + '\n'
+    expected = app.intro + "\n"
 
     # Run the command loop
     app.cmdloop()
@@ -1048,18 +1062,18 @@ def test_base_cmdloop_without_startup_commands(monkeypatch) -> None:
 def test_cmdloop_without_rawinput(monkeypatch) -> None:
     # Need to patch sys.argv so cmd2 doesn't think it was called with arguments equal to the py.test args
     testargs = ["prog"]
-    with mock.patch.object(sys, 'argv', testargs):
+    with mock.patch.object(sys, "argv", testargs):
         app = create_outsim_app()
 
     app.use_rawinput = False
     app.echo = False
-    app.intro = 'Hello World, this is an intro ...'
+    app.intro = "Hello World, this is an intro ..."
 
     # Mock out the read_input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='quit')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="quit")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    expected = app.intro + '\n'
+    expected = app.intro + "\n"
 
     app.cmdloop()
     out = app.stdout.getvalue()
@@ -1069,31 +1083,37 @@ def test_cmdloop_without_rawinput(monkeypatch) -> None:
 def test_cmdfinalizations_runs(base_app, monkeypatch) -> None:
     """Make sure _run_cmdfinalization_hooks is run after each command."""
     with (
-        mock.patch('sys.stdin.isatty', mock.MagicMock(name='isatty', return_value=True)),
-        mock.patch('sys.stdin.fileno', mock.MagicMock(name='fileno', return_value=0)),
+        mock.patch(
+            "sys.stdin.isatty", mock.MagicMock(name="isatty", return_value=True)
+        ),
+        mock.patch("sys.stdin.fileno", mock.MagicMock(name="fileno", return_value=0)),
     ):
         monkeypatch.setattr(base_app.stdin, "fileno", lambda: 0)
         monkeypatch.setattr(base_app.stdin, "isatty", lambda: True)
 
-        cmd_fin = mock.MagicMock(name='cmdfinalization')
+        cmd_fin = mock.MagicMock(name="cmdfinalization")
         monkeypatch.setattr("cmd2.Cmd._run_cmdfinalization_hooks", cmd_fin)
 
-        base_app.onecmd_plus_hooks('help')
+        base_app.onecmd_plus_hooks("help")
         cmd_fin.assert_called_once()
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="termios is not available on Windows")
+@pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="termios is not available on Windows"
+)
 @pytest.mark.parametrize(
-    ('is_tty', 'settings_set', 'raised_exception', 'should_call'),
+    ("is_tty", "settings_set", "raised_exception", "should_call"),
     [
         (True, True, None, True),
-        (True, True, 'termios_error', True),
-        (True, True, 'unsupported_operation', True),
+        (True, True, "termios_error", True),
+        (True, True, "unsupported_operation", True),
         (False, True, None, False),
         (True, False, None, False),
     ],
 )
-def test_restore_termios_settings(base_app, monkeypatch, is_tty, settings_set, raised_exception, should_call):
+def test_restore_termios_settings(
+    base_app, monkeypatch, is_tty, settings_set, raised_exception, should_call
+):
     """Test that terminal settings are restored after a command and that errors are suppressed."""
     import io
     import termios  # Mock termios since it's imported within the method
@@ -1101,12 +1121,12 @@ def test_restore_termios_settings(base_app, monkeypatch, is_tty, settings_set, r
     termios_mock = mock.MagicMock()
     # The error attribute needs to be the actual exception for isinstance checks
     termios_mock.error = termios.error
-    monkeypatch.setitem(sys.modules, 'termios', termios_mock)
+    monkeypatch.setitem(sys.modules, "termios", termios_mock)
 
     # Set the exception to be raised by tcsetattr
-    if raised_exception == 'termios_error':
+    if raised_exception == "termios_error":
         termios_mock.tcsetattr.side_effect = termios.error("test termios error")
-    elif raised_exception == 'unsupported_operation':
+    elif raised_exception == "unsupported_operation":
         termios_mock.tcsetattr.side_effect = io.UnsupportedOperation("test io error")
 
     # Set initial termios settings so the logic will run
@@ -1123,11 +1143,13 @@ def test_restore_termios_settings(base_app, monkeypatch, is_tty, settings_set, r
 
     # Run a command to trigger _run_cmdfinalization_hooks
     # This should not raise an exception
-    base_app.onecmd_plus_hooks('help')
+    base_app.onecmd_plus_hooks("help")
 
     # Verify that tcsetattr was called with the correct arguments
     if should_call:
-        termios_mock.tcsetattr.assert_called_once_with(0, termios_mock.TCSANOW, termios_settings)
+        termios_mock.tcsetattr.assert_called_once_with(
+            0, termios_mock.TCSANOW, termios_settings
+        )
     else:
         termios_mock.tcsetattr.assert_not_called()
 
@@ -1145,10 +1167,12 @@ def test_sigint_handler(base_app) -> None:
 def test_raise_keyboard_interrupt(base_app) -> None:
     with pytest.raises(KeyboardInterrupt) as excinfo:
         base_app._raise_keyboard_interrupt()
-    assert 'Got a keyboard interrupt' in str(excinfo.value)
+    assert "Got a keyboard interrupt" in str(excinfo.value)
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="SIGTERM only handled on Linux/Mac")
+@pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="SIGTERM only handled on Linux/Mac"
+)
 def test_termination_signal_handler(base_app) -> None:
     with pytest.raises(SystemExit) as excinfo:
         base_app.termination_signal_handler(signal.SIGHUP, 1)
@@ -1165,7 +1189,9 @@ class HookFailureApp(cmd2.Cmd):
         # register a postparsing hook method
         self.register_postparsing_hook(self.postparsing_precmd)
 
-    def postparsing_precmd(self, data: cmd2.plugin.PostparsingData) -> cmd2.plugin.PostparsingData:
+    def postparsing_precmd(
+        self, data: cmd2.plugin.PostparsingData
+    ) -> cmd2.plugin.PostparsingData:
         """Simulate precmd hook failure."""
         data.stop = True
         return data
@@ -1177,12 +1203,12 @@ def hook_failure():
 
 
 def test_precmd_hook_success(base_app) -> None:
-    out = base_app.onecmd_plus_hooks('help')
+    out = base_app.onecmd_plus_hooks("help")
     assert out is False
 
 
 def test_precmd_hook_failure(hook_failure) -> None:
-    out = hook_failure.onecmd_plus_hooks('help')
+    out = hook_failure.onecmd_plus_hooks("help")
     assert out is True
 
 
@@ -1203,15 +1229,20 @@ def say_app():
 
 def test_ctrl_c_at_prompt(say_app, monkeypatch) -> None:
     # Mock out the read_input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input')
-    read_input_mock.side_effect = ['say hello', KeyboardInterrupt(), 'say goodbye', 'eof']
+    read_input_mock = mock.MagicMock(name="read_input")
+    read_input_mock.side_effect = [
+        "say hello",
+        KeyboardInterrupt(),
+        "say goodbye",
+        "eof",
+    ]
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     say_app.cmdloop()
 
     # And verify the expected output to stdout
     out = say_app.stdout.getvalue()
-    assert out == 'hello\n^C\ngoodbye\n\n'
+    assert out == "hello\n^C\ngoodbye\n\n"
 
 
 class ShellApp(cmd2.Cmd):
@@ -1221,14 +1252,14 @@ class ShellApp(cmd2.Cmd):
 
 
 def test_default_to_shell(base_app, monkeypatch) -> None:
-    if sys.platform.startswith('win'):
-        line = 'dir'
+    if sys.platform.startswith("win"):
+        line = "dir"
     else:
-        line = 'ls'
+        line = "ls"
 
     base_app.default_to_shell = True
     m = mock.Mock()
-    monkeypatch.setattr("{}.Popen".format('subprocess'), m)
+    monkeypatch.setattr("{}.Popen".format("subprocess"), m)
     out, _err = run_cmd(base_app, line)
     assert out == []
     assert m.called
@@ -1238,15 +1269,15 @@ def test_visible_prompt() -> None:
     app = cmd2.Cmd()
 
     # This prompt has nothing which needs to be stripped
-    app.prompt = '(Cmd) '
+    app.prompt = "(Cmd) "
     assert app.visible_prompt == app.prompt
     assert su.str_width(app.prompt) == len(app.prompt)
 
     # This prompt has color which needs to be stripped
-    color_prompt = stylize('InColor', style=Color.CYAN) + '> '
+    color_prompt = stylize("InColor", style=Color.CYAN) + "> "
     app.prompt = color_prompt
-    assert app.visible_prompt == 'InColor> '
-    assert su.str_width(app.prompt) == len('InColor> ')
+    assert app.visible_prompt == "InColor> "
+    assert su.str_width(app.prompt) == len("InColor> ")
 
 
 class HelpApp(cmd2.Cmd):
@@ -1263,7 +1294,7 @@ class HelpApp(cmd2.Cmd):
         """This docstring help will never be shown because the help_squat method overrides it."""
 
     def help_squat(self) -> None:
-        self.stdout.write('This command does diddly squat...\n')
+        self.stdout.write("This command does diddly squat...\n")
 
     def do_edit(self, arg) -> None:
         """This overrides the edit command and does nothing."""
@@ -1297,7 +1328,7 @@ def help_app():
 
 def test_help_headers(capsys) -> None:
     help_app = HelpApp()
-    help_app.onecmd_plus_hooks('help')
+    help_app.onecmd_plus_hooks("help")
     out, _err = capsys.readouterr()
 
     assert help_app.doc_leader in out
@@ -1308,47 +1339,49 @@ def test_help_headers(capsys) -> None:
 
 
 def test_custom_command_help(help_app) -> None:
-    out, _err = run_cmd(help_app, 'help squat')
-    expected = normalize('This command does diddly squat...')
+    out, _err = run_cmd(help_app, "help squat")
+    expected = normalize("This command does diddly squat...")
     assert out == expected
     assert help_app.last_result is True
 
 
 def test_custom_help_menu(help_app) -> None:
-    out, _err = run_cmd(help_app, 'help')
+    out, _err = run_cmd(help_app, "help")
     verify_help_text(help_app, out)
     assert help_app.last_result is True
 
 
 def test_help_undocumented(help_app) -> None:
-    _out, err = run_cmd(help_app, 'help undoc')
+    _out, err = run_cmd(help_app, "help undoc")
     assert err[0].startswith("No help on undoc")
     assert help_app.last_result is False
 
 
 def test_help_overridden_method(help_app) -> None:
-    out, _err = run_cmd(help_app, 'help edit')
-    expected = normalize('This overrides the edit command and does nothing.')
+    out, _err = run_cmd(help_app, "help edit")
+    expected = normalize("This overrides the edit command and does nothing.")
     assert out == expected
     assert help_app.last_result is True
 
 
 def test_help_multiline_docstring(help_app) -> None:
-    out, _err = run_cmd(help_app, 'help multiline_docstr')
-    expected = normalize('This documentation\nis multiple lines\nand there are no\ntabs')
+    out, _err = run_cmd(help_app, "help multiline_docstr")
+    expected = normalize(
+        "This documentation\nis multiple lines\nand there are no\ntabs"
+    )
     assert out == expected
     assert help_app.last_result is True
 
 
 def test_miscellaneous_help_topic(help_app) -> None:
-    out, _err = run_cmd(help_app, 'help physics')
+    out, _err = run_cmd(help_app, "help physics")
     expected = normalize("Here is some help on physics.")
     assert out == expected
     assert help_app.last_result is True
 
 
 def test_help_verbose_uses_parser_description(help_app: HelpApp) -> None:
-    out, _err = run_cmd(help_app, 'help --verbose')
+    out, _err = run_cmd(help_app, "help --verbose")
     expected_verbose = utils.strip_doc_annotations(help_app.do_parser_cmd.__doc__)
     verify_help_text(help_app, out, verbose_strings=[expected_verbose])
 
@@ -1404,7 +1437,7 @@ class HelpCategoriesApp(cmd2.Cmd):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
 
-    @cmd2.with_category('Some Category')
+    @cmd2.with_category("Some Category")
     def do_diddly(self, arg) -> None:
         """This command does diddly"""
 
@@ -1418,7 +1451,7 @@ class HelpCategoriesApp(cmd2.Cmd):
         """This docstring help will never be shown because the help_squat method overrides it."""
 
     def help_squat(self) -> None:
-        self.stdout.write('This command does diddly squat...\n')
+        self.stdout.write("This command does diddly squat...\n")
 
     def do_edit(self, arg) -> None:
         """This overrides the edit command and does nothing."""
@@ -1436,22 +1469,22 @@ def helpcat_app():
 
 
 def test_help_cat_base(helpcat_app) -> None:
-    out, _err = run_cmd(helpcat_app, 'help')
+    out, _err = run_cmd(helpcat_app, "help")
     assert helpcat_app.last_result is True
     verify_help_text(helpcat_app, out)
 
-    help_text = ''.join(out)
+    help_text = "".join(out)
     assert helpcat_app.CUSTOM_CATEGORY in help_text
     assert helpcat_app.SOME_CATEGORY in help_text
     assert helpcat_app.default_category in help_text
 
 
 def test_help_cat_verbose(helpcat_app) -> None:
-    out, _err = run_cmd(helpcat_app, 'help --verbose')
+    out, _err = run_cmd(helpcat_app, "help --verbose")
     assert helpcat_app.last_result is True
     verify_help_text(helpcat_app, out)
 
-    help_text = ''.join(out)
+    help_text = "".join(out)
     assert helpcat_app.CUSTOM_CATEGORY in help_text
     assert helpcat_app.SOME_CATEGORY in help_text
     assert helpcat_app.default_category in help_text
@@ -1461,38 +1494,44 @@ class SelectApp(cmd2.Cmd):
     def do_eat(self, arg) -> None:
         """Eat something, with a selection of sauces to choose from."""
         # Pass in a single string of space-separated selections
-        sauce = self.select('sweet salty', 'Sauce? ')
-        result = '{food} with {sauce} sauce, yum!'
+        sauce = self.select("sweet salty", "Sauce? ")
+        result = "{food} with {sauce} sauce, yum!"
         result = result.format(food=arg, sauce=sauce)
-        self.stdout.write(result + '\n')
+        self.stdout.write(result + "\n")
 
     def do_study(self, arg) -> None:
         """Learn something, with a selection of subjects to choose from."""
         # Pass in a list of strings for selections
-        subject = self.select(['math', 'science'], 'Subject? ')
-        result = f'Good luck learning {subject}!\n'
+        subject = self.select(["math", "science"], "Subject? ")
+        result = f"Good luck learning {subject}!\n"
         self.stdout.write(result)
 
     def do_procrastinate(self, arg) -> None:
         """Waste time in your manner of choice."""
         # Pass in a list of tuples for selections
         leisure_activity = self.select(
-            [('Netflix and chill', 'Netflix'), ('YouTube', 'WebSurfing')], 'How would you like to procrastinate? '
+            [("Netflix and chill", "Netflix"), ("YouTube", "WebSurfing")],
+            "How would you like to procrastinate? ",
         )
-        result = f'Have fun procrasinating with {leisure_activity}!\n'
+        result = f"Have fun procrasinating with {leisure_activity}!\n"
         self.stdout.write(result)
 
     def do_play(self, arg) -> None:
         """Play your favorite musical instrument."""
         # Pass in an uneven list of tuples for selections
-        instrument = self.select([('Guitar', 'Electric Guitar'), ('Drums',)], 'Instrument? ')
-        result = f'Charm us with the {instrument}...\n'
+        instrument = self.select(
+            [("Guitar", "Electric Guitar"), ("Drums",)], "Instrument? "
+        )
+        result = f"Charm us with the {instrument}...\n"
         self.stdout.write(result)
 
     def do_return_type(self, arg) -> None:
         """Test that return values can be non-strings"""
-        choice = self.select([(1, 'Integer'), ("test_str", 'String'), (self.do_play, 'Method')], 'Choice? ')
-        result = f'The return type is {type(choice)}\n'
+        choice = self.select(
+            [(1, "Integer"), ("test_str", "String"), (self.do_play, "Method")],
+            "Choice? ",
+        )
+        result = f"The return type is {type(choice)}\n"
         self.stdout.write(result)
 
 
@@ -1503,21 +1542,19 @@ def select_app():
 
 def test_select_options(select_app, monkeypatch) -> None:
     # Mock out the read_input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='2')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="2")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    food = 'bacon'
+    food = "bacon"
     out, _err = run_cmd(select_app, f"eat {food}")
-    expected = normalize(
-        f"""
+    expected = normalize(f"""
    1. sweet
    2. salty
 {food} with salty sauce, yum!
-"""
-    )
+""")
 
     # Make sure our mock was called with the expected arguments
-    read_input_mock.assert_called_once_with('Sauce? ')
+    read_input_mock.assert_called_once_with("Sauce? ")
 
     # And verify the expected output to stdout
     assert out == expected
@@ -1525,25 +1562,26 @@ def test_select_options(select_app, monkeypatch) -> None:
 
 def test_select_invalid_option_too_big(select_app, monkeypatch) -> None:
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input')
+    read_input_mock = mock.MagicMock(name="read_input")
 
     # If side_effect is an iterable then each call to the mock will return the next value from the iterable.
-    read_input_mock.side_effect = ['3', '1']  # First pass an invalid selection, then pass a valid one
+    read_input_mock.side_effect = [
+        "3",
+        "1",
+    ]  # First pass an invalid selection, then pass a valid one
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    food = 'fish'
+    food = "fish"
     out, _err = run_cmd(select_app, f"eat {food}")
-    expected = normalize(
-        f"""
+    expected = normalize(f"""
    1. sweet
    2. salty
 '3' isn't a valid choice. Pick a number between 1 and 2:
 {food} with sweet sauce, yum!
-"""
-    )
+""")
 
     # Make sure our mock was called exactly twice with the expected arguments
-    arg = 'Sauce? '
+    arg = "Sauce? "
     calls = [mock.call(arg), mock.call(arg)]
     read_input_mock.assert_has_calls(calls)
     assert read_input_mock.call_count == 2
@@ -1554,25 +1592,26 @@ def test_select_invalid_option_too_big(select_app, monkeypatch) -> None:
 
 def test_select_invalid_option_too_small(select_app, monkeypatch) -> None:
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input')
+    read_input_mock = mock.MagicMock(name="read_input")
 
     # If side_effect is an iterable then each call to the mock will return the next value from the iterable.
-    read_input_mock.side_effect = ['0', '1']  # First pass an invalid selection, then pass a valid one
+    read_input_mock.side_effect = [
+        "0",
+        "1",
+    ]  # First pass an invalid selection, then pass a valid one
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    food = 'fish'
+    food = "fish"
     out, _err = run_cmd(select_app, f"eat {food}")
-    expected = normalize(
-        f"""
+    expected = normalize(f"""
    1. sweet
    2. salty
 '0' isn't a valid choice. Pick a number between 1 and 2:
 {food} with sweet sauce, yum!
-"""
-    )
+""")
 
     # Make sure our mock was called exactly twice with the expected arguments
-    arg = 'Sauce? '
+    arg = "Sauce? "
     calls = [mock.call(arg), mock.call(arg)]
     read_input_mock.assert_has_calls(calls)
     assert read_input_mock.call_count == 2
@@ -1583,20 +1622,18 @@ def test_select_invalid_option_too_small(select_app, monkeypatch) -> None:
 
 def test_select_list_of_strings(select_app, monkeypatch) -> None:
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='2')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="2")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     out, _err = run_cmd(select_app, "study")
-    expected = normalize(
-        """
+    expected = normalize("""
    1. math
    2. science
 Good luck learning {}!
-""".format('science')
-    )
+""".format("science"))
 
     # Make sure our mock was called with the expected arguments
-    read_input_mock.assert_called_once_with('Subject? ')
+    read_input_mock.assert_called_once_with("Subject? ")
 
     # And verify the expected output to stdout
     assert out == expected
@@ -1604,20 +1641,18 @@ Good luck learning {}!
 
 def test_select_list_of_tuples(select_app, monkeypatch) -> None:
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='2')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="2")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     out, _err = run_cmd(select_app, "procrastinate")
-    expected = normalize(
-        """
+    expected = normalize("""
    1. Netflix
    2. WebSurfing
 Have fun procrasinating with {}!
-""".format('YouTube')
-    )
+""".format("YouTube"))
 
     # Make sure our mock was called with the expected arguments
-    read_input_mock.assert_called_once_with('How would you like to procrastinate? ')
+    read_input_mock.assert_called_once_with("How would you like to procrastinate? ")
 
     # And verify the expected output to stdout
     assert out == expected
@@ -1625,50 +1660,46 @@ Have fun procrasinating with {}!
 
 def test_select_uneven_list_of_tuples(select_app, monkeypatch) -> None:
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='2')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="2")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     out, _err = run_cmd(select_app, "play")
-    expected = normalize(
-        """
+    expected = normalize("""
    1. Electric Guitar
    2. Drums
 Charm us with the {}...
-""".format('Drums')
-    )
+""".format("Drums"))
 
     # Make sure our mock was called with the expected arguments
-    read_input_mock.assert_called_once_with('Instrument? ')
+    read_input_mock.assert_called_once_with("Instrument? ")
 
     # And verify the expected output to stdout
     assert out == expected
 
 
 @pytest.mark.parametrize(
-    ('selection', 'type_str'),
+    ("selection", "type_str"),
     [
-        ('1', "<class 'int'>"),
-        ('2', "<class 'str'>"),
-        ('3', "<class 'method'>"),
+        ("1", "<class 'int'>"),
+        ("2", "<class 'str'>"),
+        ("3", "<class 'method'>"),
     ],
 )
 def test_select_return_type(select_app, monkeypatch, selection, type_str) -> None:
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value=selection)
+    read_input_mock = mock.MagicMock(name="read_input", return_value=selection)
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     out, _err = run_cmd(select_app, "return_type")
-    expected = normalize(
-        f"""
+    expected = normalize(f"""
    1. Integer
    2. String
    3. Method
 The return type is {type_str}
-"""
-    )
+""")
 
     # Make sure our mock was called with the expected arguments
-    read_input_mock.assert_called_once_with('Choice? ')
+    read_input_mock.assert_called_once_with("Choice? ")
 
     # And verify the expected output to stdout
     assert out == expected
@@ -1676,14 +1707,14 @@ The return type is {type_str}
 
 def test_select_eof(select_app, monkeypatch) -> None:
     # Ctrl-D during select causes an EOFError that just reprompts the user
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=[EOFError, 2])
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=[EOFError, 2])
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    food = 'fish'
+    food = "fish"
     _out, _err = run_cmd(select_app, f"eat {food}")
 
     # Make sure our mock was called exactly twice with the expected arguments
-    arg = 'Sauce? '
+    arg = "Sauce? "
     calls = [mock.call(arg), mock.call(arg)]
     read_input_mock.assert_has_calls(calls)
     assert read_input_mock.call_count == 2
@@ -1691,58 +1722,59 @@ def test_select_eof(select_app, monkeypatch) -> None:
 
 def test_select_ctrl_c(outsim_app, monkeypatch) -> None:
     # Ctrl-C during select prints ^C and raises a KeyboardInterrupt
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=KeyboardInterrupt)
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=KeyboardInterrupt)
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     with pytest.raises(KeyboardInterrupt):
-        outsim_app.select([('Guitar', 'Electric Guitar'), ('Drums',)], 'Instrument? ')
+        outsim_app.select([("Guitar", "Electric Guitar"), ("Drums",)], "Instrument? ")
 
     out = outsim_app.stdout.getvalue()
-    assert out.rstrip().endswith('^C')
+    assert out.rstrip().endswith("^C")
 
 
 class HelpNoDocstringApp(cmd2.Cmd):
     greet_parser = cmd2.Cmd2ArgumentParser()
-    greet_parser.add_argument('-s', '--shout', action="store_true", help="N00B EMULATION MODE")
+    greet_parser.add_argument(
+        "-s", "--shout", action="store_true", help="N00B EMULATION MODE"
+    )
 
     @cmd2.with_argparser(greet_parser, with_unknown_args=True)
     def do_greet(self, opts, arg) -> None:
-        arg = ''.join(arg)
+        arg = "".join(arg)
         if opts.shout:
             arg = arg.upper()
-        self.stdout.write(arg + '\n')
+        self.stdout.write(arg + "\n")
 
 
 def test_help_with_no_docstring(capsys) -> None:
     app = HelpNoDocstringApp()
-    app.onecmd_plus_hooks('greet -h')
+    app.onecmd_plus_hooks("greet -h")
     out, err = capsys.readouterr()
-    assert err == ''
-    assert (
-        out
-        == """Usage: greet [-h] [-s]
+    assert err == ""
+    assert out == """Usage: greet [-h] [-s]
 
 Options:
   -h, --help   show this help message and exit
   -s, --shout  N00B EMULATION MODE
 
 """
-    )
 
 
 class MultilineApp(cmd2.Cmd):
     def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, multiline_commands=['orate'], **kwargs)
+        super().__init__(*args, multiline_commands=["orate"], **kwargs)
 
     orate_parser = cmd2.Cmd2ArgumentParser()
-    orate_parser.add_argument('-s', '--shout', action="store_true", help="N00B EMULATION MODE")
+    orate_parser.add_argument(
+        "-s", "--shout", action="store_true", help="N00B EMULATION MODE"
+    )
 
     @cmd2.with_argparser(orate_parser, with_unknown_args=True)
     def do_orate(self, opts, arg) -> None:
-        arg = ''.join(arg)
+        arg = "".join(arg)
         if opts.shout:
             arg = arg.upper()
-        self.stdout.write(arg + '\n')
+        self.stdout.write(arg + "\n")
 
 
 @pytest.fixture
@@ -1752,36 +1784,42 @@ def multiline_app():
 
 def test_multiline_complete_empty_statement_raises_exception(multiline_app) -> None:
     with pytest.raises(exceptions.EmptyStatement):
-        multiline_app._complete_statement('')
+        multiline_app._complete_statement("")
 
 
-def test_multiline_complete_statement_without_terminator(multiline_app, monkeypatch) -> None:
+def test_multiline_complete_statement_without_terminator(
+    multiline_app, monkeypatch
+) -> None:
     # Mock out the input call so we don't actually wait for a user's response
     # on stdin when it looks for more input
-    read_input_mock = mock.MagicMock(name='read_input', return_value='\n')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="\n")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    command = 'orate'
-    args = 'hello world'
-    line = f'{command} {args}'
+    command = "orate"
+    args = "hello world"
+    line = f"{command} {args}"
     statement = multiline_app._complete_statement(line)
     assert statement == args
     assert statement.command == command
     assert statement.multiline_command
 
 
-def test_multiline_complete_statement_with_unclosed_quotes(multiline_app, monkeypatch) -> None:
+def test_multiline_complete_statement_with_unclosed_quotes(
+    multiline_app, monkeypatch
+) -> None:
     # Mock out the input call so we don't actually wait for a user's response
     # on stdin when it looks for more input
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=['quotes', '" now closed;'])
+    read_input_mock = mock.MagicMock(
+        name="read_input", side_effect=["quotes", '" now closed;']
+    )
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     line = 'orate hi "partially open'
     statement = multiline_app._complete_statement(line)
     assert statement == 'hi "partially open\nquotes\n" now closed'
-    assert statement.command == 'orate'
+    assert statement.command == "orate"
     assert statement.multiline_command
-    assert statement.terminator == ';'
+    assert statement.terminator == ";"
 
 
 def test_multiline_input_line_to_statement(multiline_app, monkeypatch) -> None:
@@ -1789,20 +1827,20 @@ def test_multiline_input_line_to_statement(multiline_app, monkeypatch) -> None:
 
     # Mock out the input call so we don't actually wait for a user's response
     # on stdin when it looks for more input
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=['person', '\n'])
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=["person", "\n"])
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    line = 'orate hi'
+    line = "orate hi"
     statement = multiline_app._input_line_to_statement(line)
-    assert statement.raw == 'orate hi\nperson\n\n'
-    assert statement == 'hi person'
-    assert statement.command == 'orate'
+    assert statement.raw == "orate hi\nperson\n\n"
+    assert statement == "hi person"
+    assert statement.command == "orate"
     assert statement.multiline_command
 
 
 def test_multiline_history_added(multiline_app, monkeypatch) -> None:
     # Test that multiline commands are added to history as a single item
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=['person', '\n'])
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=["person", "\n"])
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     multiline_app.history.clear()
@@ -1816,7 +1854,9 @@ def test_multiline_history_added(multiline_app, monkeypatch) -> None:
 
 def test_multiline_history_with_quotes(multiline_app, monkeypatch) -> None:
     # Test combined multiline command with quotes is added to history correctly
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=['  and spaces  ', ' "', ' in', 'quotes.', ';'])
+    read_input_mock = mock.MagicMock(
+        name="read_input", side_effect=["  and spaces  ", ' "', " in", "quotes.", ";"]
+    )
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     multiline_app.history.clear()
@@ -1828,25 +1868,25 @@ def test_multiline_history_with_quotes(multiline_app, monkeypatch) -> None:
     history_item = multiline_app.history.get(1)
     history_lines = history_item.raw.splitlines()
     assert history_lines[0] == 'orate Look, "There are newlines'
-    assert history_lines[1] == '  and spaces  '
+    assert history_lines[1] == "  and spaces  "
     assert history_lines[2] == ' "'
-    assert history_lines[3] == ' in'
-    assert history_lines[4] == 'quotes.'
-    assert history_lines[5] == ';'
+    assert history_lines[3] == " in"
+    assert history_lines[4] == "quotes."
+    assert history_lines[5] == ";"
 
 
 def test_multiline_complete_statement_eof(multiline_app, monkeypatch):
     # Mock poutput to verify it's called
-    poutput_mock = mock.MagicMock(name='poutput')
-    monkeypatch.setattr(multiline_app, 'poutput', poutput_mock)
+    poutput_mock = mock.MagicMock(name="poutput")
+    monkeypatch.setattr(multiline_app, "poutput", poutput_mock)
 
     # Mock out the read_input call so we return EOFError
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=EOFError)
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=EOFError)
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    command = 'orate'
-    args = 'hello world'
-    line = f'{command} {args}'
+    command = "orate"
+    args = "hello world"
+    line = f"{command} {args}"
 
     # This should call _read_command_line, get 'eof', set nextline to '\n',
     # and then parse the line with the newline terminator.
@@ -1854,10 +1894,10 @@ def test_multiline_complete_statement_eof(multiline_app, monkeypatch):
 
     assert statement.command == command
     assert statement.args == args
-    assert statement.terminator == '\n'
+    assert statement.terminator == "\n"
 
     # Verify that poutput('\n') was called
-    poutput_mock.assert_called_once_with('\n')
+    poutput_mock.assert_called_once_with("\n")
 
 
 class CommandResultApp(cmd2.Cmd):
@@ -1874,7 +1914,7 @@ class CommandResultApp(cmd2.Cmd):
         self.last_result = cmd2.CommandResult(arg)
 
     def do_negative_no_data(self, arg) -> None:
-        self.last_result = cmd2.CommandResult('', arg)
+        self.last_result = cmd2.CommandResult("", arg)
 
 
 @pytest.fixture
@@ -1883,64 +1923,67 @@ def commandresult_app():
 
 
 def test_commandresult_truthy(commandresult_app) -> None:
-    arg = 'foo'
-    run_cmd(commandresult_app, f'affirmative {arg}')
+    arg = "foo"
+    run_cmd(commandresult_app, f"affirmative {arg}")
     assert commandresult_app.last_result
     assert commandresult_app.last_result == cmd2.CommandResult(arg, data=True)
 
-    run_cmd(commandresult_app, f'affirmative_no_data {arg}')
+    run_cmd(commandresult_app, f"affirmative_no_data {arg}")
     assert commandresult_app.last_result
     assert commandresult_app.last_result == cmd2.CommandResult(arg)
 
 
 def test_commandresult_falsy(commandresult_app) -> None:
-    arg = 'bar'
-    run_cmd(commandresult_app, f'negative {arg}')
+    arg = "bar"
+    run_cmd(commandresult_app, f"negative {arg}")
     assert not commandresult_app.last_result
     assert commandresult_app.last_result == cmd2.CommandResult(arg, data=False)
 
-    run_cmd(commandresult_app, f'negative_no_data {arg}')
+    run_cmd(commandresult_app, f"negative_no_data {arg}")
     assert not commandresult_app.last_result
-    assert commandresult_app.last_result == cmd2.CommandResult('', arg)
+    assert commandresult_app.last_result == cmd2.CommandResult("", arg)
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="Test is problematic on GitHub Actions Windows runners")
+@pytest.mark.skipif(
+    sys.platform.startswith("win"),
+    reason="Test is problematic on GitHub Actions Windows runners",
+)
 def test_is_text_file_bad_input(base_app) -> None:
     # Test with a non-existent file
     with pytest.raises(FileNotFoundError):
-        utils.is_text_file('does_not_exist.txt')
+        utils.is_text_file("does_not_exist.txt")
 
     # Test with a directory
     with pytest.raises(IsADirectoryError):
-        utils.is_text_file('.')
+        utils.is_text_file(".")
 
 
 def test_eof(base_app) -> None:
     # Only thing to verify is that it returns True
-    assert base_app.do_eof('')
+    assert base_app.do_eof("")
     assert base_app.last_result is True
 
 
 def test_quit(base_app) -> None:
     # Only thing to verify is that it returns True
-    assert base_app.do_quit('')
+    assert base_app.do_quit("")
     assert base_app.last_result is True
 
 
 def test_echo(capsys) -> None:
     app = cmd2.Cmd()
     app.echo = True
-    commands = ['help history']
+    commands = ["help history"]
 
     app.runcmds_plus_hooks(commands)
 
     out, _err = capsys.readouterr()
-    assert out.startswith(f'{app.prompt}{commands[0]}\nUsage: history')
+    assert out.startswith(f"{app.prompt}{commands[0]}\nUsage: history")
 
 
 def test_read_input_rawinput_true(capsys, monkeypatch) -> None:
-    prompt_str = 'the_prompt'
-    input_str = 'some input'
+    prompt_str = "the_prompt"
+    input_str = "some input"
 
     app = cmd2.Cmd()
     app.use_rawinput = True
@@ -1948,47 +1991,71 @@ def test_read_input_rawinput_true(capsys, monkeypatch) -> None:
     # Mock PromptSession.prompt (used when isatty=False)
     # Also mock patch_stdout to prevent it from attempting to access the Windows console buffer in a Windows test environment
     with (
-        mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=input_str),
-        mock.patch('cmd2.cmd2.patch_stdout'),
+        mock.patch("cmd2.cmd2.PromptSession.prompt", return_value=input_str),
+        mock.patch("cmd2.cmd2.patch_stdout"),
     ):
         # isatty is True
-        with mock.patch('sys.stdin.isatty', mock.MagicMock(name='isatty', return_value=True)):
+        with mock.patch(
+            "sys.stdin.isatty", mock.MagicMock(name="isatty", return_value=True)
+        ):
             line = app.read_input(prompt_str)
             assert line == input_str
 
             # Run custom history code
-            custom_history = ['cmd1', 'cmd2']
-            line = app.read_input(prompt_str, history=custom_history, completion_mode=cmd2.CompletionMode.NONE)
+            custom_history = ["cmd1", "cmd2"]
+            line = app.read_input(
+                prompt_str,
+                history=custom_history,
+                completion_mode=cmd2.CompletionMode.NONE,
+            )
             assert line == input_str
 
             # Run all completion modes
             line = app.read_input(prompt_str, completion_mode=cmd2.CompletionMode.NONE)
             assert line == input_str
 
-            line = app.read_input(prompt_str, completion_mode=cmd2.CompletionMode.COMMANDS)
+            line = app.read_input(
+                prompt_str, completion_mode=cmd2.CompletionMode.COMMANDS
+            )
             assert line == input_str
 
             # custom choices
-            custom_choices = ['choice1', 'choice2']
-            line = app.read_input(prompt_str, completion_mode=cmd2.CompletionMode.CUSTOM, choices=custom_choices)
+            custom_choices = ["choice1", "choice2"]
+            line = app.read_input(
+                prompt_str,
+                completion_mode=cmd2.CompletionMode.CUSTOM,
+                choices=custom_choices,
+            )
             assert line == input_str
 
             # custom choices_provider
             line = app.read_input(
-                prompt_str, completion_mode=cmd2.CompletionMode.CUSTOM, choices_provider=cmd2.Cmd.get_all_commands
+                prompt_str,
+                completion_mode=cmd2.CompletionMode.CUSTOM,
+                choices_provider=cmd2.Cmd.get_all_commands,
             )
             assert line == input_str
 
             # custom completer
-            line = app.read_input(prompt_str, completion_mode=cmd2.CompletionMode.CUSTOM, completer=cmd2.Cmd.path_complete)
+            line = app.read_input(
+                prompt_str,
+                completion_mode=cmd2.CompletionMode.CUSTOM,
+                completer=cmd2.Cmd.path_complete,
+            )
             assert line == input_str
 
             # custom parser
-            line = app.read_input(prompt_str, completion_mode=cmd2.CompletionMode.CUSTOM, parser=cmd2.Cmd2ArgumentParser())
+            line = app.read_input(
+                prompt_str,
+                completion_mode=cmd2.CompletionMode.CUSTOM,
+                parser=cmd2.Cmd2ArgumentParser(),
+            )
             assert line == input_str
 
         # isatty is False
-        with mock.patch('sys.stdin.isatty', mock.MagicMock(name='isatty', return_value=False)):
+        with mock.patch(
+            "sys.stdin.isatty", mock.MagicMock(name="isatty", return_value=False)
+        ):
             # echo True
             app.echo = True
             line = app.read_input(prompt_str)
@@ -2005,29 +2072,29 @@ def test_read_input_rawinput_true(capsys, monkeypatch) -> None:
 
 
 def test_read_input_rawinput_false(capsys, monkeypatch) -> None:
-    prompt_str = 'the_prompt'
-    input_str = 'some input'
+    prompt_str = "the_prompt"
+    input_str = "some input"
 
     def make_app(isatty: bool, empty_input: bool = False):
         """Make a cmd2 app with a custom stdin"""
-        app_input_str = '' if empty_input else input_str
+        app_input_str = "" if empty_input else input_str
 
-        fakein = io.StringIO(f'{app_input_str}')
-        fakein.isatty = mock.MagicMock(name='isatty', return_value=isatty)
+        fakein = io.StringIO(f"{app_input_str}")
+        fakein.isatty = mock.MagicMock(name="isatty", return_value=isatty)
 
         new_app = cmd2.Cmd(stdin=fakein)
         new_app.use_rawinput = False
         return new_app
 
-    def mock_pt_prompt(message='', **kwargs):
+    def mock_pt_prompt(message="", **kwargs):
         # Emulate prompt printing for isatty=True case
         if message:
-            print(message, end='')
+            print(message, end="")
         return input_str
 
     # isatty True
     app = make_app(isatty=True)
-    with mock.patch('cmd2.cmd2.PromptSession.prompt', side_effect=mock_pt_prompt):
+    with mock.patch("cmd2.cmd2.PromptSession.prompt", side_effect=mock_pt_prompt):
         line = app.read_input(prompt_str)
     out, _err = capsys.readouterr()
     assert line == input_str
@@ -2035,14 +2102,17 @@ def test_read_input_rawinput_false(capsys, monkeypatch) -> None:
 
     # isatty True, empty input
     app = make_app(isatty=True, empty_input=True)
-    with mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=''), pytest.raises(EOFError):
+    with (
+        mock.patch("cmd2.cmd2.PromptSession.prompt", return_value=""),
+        pytest.raises(EOFError),
+    ):
         app.read_input(prompt_str)
     out, _err = capsys.readouterr()
 
     # isatty is False, echo is True
     app = make_app(isatty=False)
     app.echo = True
-    with mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=input_str):
+    with mock.patch("cmd2.cmd2.PromptSession.prompt", return_value=input_str):
         line = app.read_input(prompt_str)
     out, _err = capsys.readouterr()
     assert line == input_str
@@ -2051,7 +2121,7 @@ def test_read_input_rawinput_false(capsys, monkeypatch) -> None:
     # isatty is False, echo is False
     app = make_app(isatty=False)
     app.echo = False
-    with mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=input_str):
+    with mock.patch("cmd2.cmd2.PromptSession.prompt", return_value=input_str):
         line = app.read_input(prompt_str)
     out, _err = capsys.readouterr()
     assert line == input_str
@@ -2059,7 +2129,10 @@ def test_read_input_rawinput_false(capsys, monkeypatch) -> None:
 
     # isatty is False, empty input
     app = make_app(isatty=False, empty_input=True)
-    with mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=''), pytest.raises(EOFError):
+    with (
+        mock.patch("cmd2.cmd2.PromptSession.prompt", return_value=""),
+        pytest.raises(EOFError),
+    ):
         app.read_input(prompt_str)
     out, _err = capsys.readouterr()
 
@@ -2072,26 +2145,26 @@ def test_custom_stdout() -> None:
     my_app = cmd2.Cmd(stdout=custom_output)
 
     # Simulate a command
-    my_app.onecmd('help')
+    my_app.onecmd("help")
 
     # Retrieve the output from the custom_output buffer
     captured_output = custom_output.getvalue()
-    assert 'history' in captured_output
+    assert "history" in captured_output
 
 
 def test_read_command_line_eof(base_app, monkeypatch) -> None:
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=EOFError)
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=EOFError)
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     line = base_app._read_command_line("Prompt> ")
-    assert line == 'eof'
+    assert line == "eof"
 
 
 def test_poutput_string(outsim_app) -> None:
-    msg = 'This is a test'
+    msg = "This is a test"
     outsim_app.poutput(msg)
     out = outsim_app.stdout.getvalue()
-    expected = msg + '\n'
+    expected = msg + "\n"
     assert out == expected
 
 
@@ -2099,15 +2172,15 @@ def test_poutput_zero(outsim_app) -> None:
     msg = 0
     outsim_app.poutput(msg)
     out = outsim_app.stdout.getvalue()
-    expected = str(msg) + '\n'
+    expected = str(msg) + "\n"
     assert out == expected
 
 
 def test_poutput_empty_string(outsim_app) -> None:
-    msg = ''
+    msg = ""
     outsim_app.poutput(msg)
     out = outsim_app.stdout.getvalue()
-    expected = '\n'
+    expected = "\n"
     assert out == expected
 
 
@@ -2115,14 +2188,14 @@ def test_poutput_none(outsim_app) -> None:
     msg = None
     outsim_app.poutput(msg)
     out = outsim_app.stdout.getvalue()
-    expected = 'None\n'
+    expected = "None\n"
     assert out == expected
 
 
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 @pytest.mark.parametrize(
     # Test a Rich Text and a string.
-    ('styled_msg', 'expected'),
+    ("styled_msg", "expected"),
     [
         (Text("A Text object", style="cyan"), "\x1b[36mA Text object\x1b[0m\n"),
         (su.stylize("A str object", style="blue"), "\x1b[34mA str object\x1b[0m\n"),
@@ -2137,7 +2210,7 @@ def test_poutput_ansi_always(styled_msg, expected, outsim_app) -> None:
 @with_ansi_style(ru.AllowStyle.NEVER)
 @pytest.mark.parametrize(
     # Test a Rich Text and a string.
-    ('styled_msg', 'expected'),
+    ("styled_msg", "expected"),
     [
         (Text("A Text object", style="cyan"), "A Text object\n"),
         (su.stylize("A str object", style="blue"), "A str object\n"),
@@ -2152,12 +2225,12 @@ def test_poutput_ansi_never(styled_msg, expected, outsim_app) -> None:
 @with_ansi_style(ru.AllowStyle.TERMINAL)
 def test_poutput_ansi_terminal(outsim_app) -> None:
     """Test that AllowStyle.TERMINAL strips style when redirecting."""
-    msg = 'testing...'
+    msg = "testing..."
     colored_msg = Text(msg, style="cyan")
     outsim_app._redirecting = True
     outsim_app.poutput(colored_msg)
     out = outsim_app.stdout.getvalue()
-    expected = msg + '\n'
+    expected = msg + "\n"
     assert out == expected
 
 
@@ -2211,7 +2284,7 @@ def test_poutput_no_wrap_and_overflow(outsim_app):
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 def test_poutput_pretty_print(outsim_app):
     """Test that cmd2 passes objects through so they can be pretty-printed when highlighting is enabled."""
-    dictionary = {1: 'hello', 2: 'person', 3: 'who', 4: 'codes'}
+    dictionary = {1: "hello", 2: "person", 3: "who", 4: "codes"}
 
     outsim_app.poutput(dictionary, highlight=True)
     out = outsim_app.stdout.getvalue()
@@ -2259,7 +2332,7 @@ def test_broken_pipe_error(outsim_app, monkeypatch, capsys):
 invalid_command_name = [
     '""',  # Blank name
     constants.COMMENT_CHAR,
-    '!no_shortcut',
+    "!no_shortcut",
     '">"',
     '"no>pe"',
     '"no spaces"',
@@ -2270,8 +2343,8 @@ invalid_command_name = [
 
 
 def test_get_alias_choices(base_app: cmd2.Cmd) -> None:
-    run_cmd(base_app, 'alias create fake run_pyscript')
-    run_cmd(base_app, 'alias create ls !ls -hal')
+    run_cmd(base_app, "alias create fake run_pyscript")
+    run_cmd(base_app, "alias create ls !ls -hal")
 
     choices = base_app._get_alias_choices()
 
@@ -2285,8 +2358,8 @@ def test_get_alias_choices(base_app: cmd2.Cmd) -> None:
 
 
 def test_get_macro_choices(base_app: cmd2.Cmd) -> None:
-    run_cmd(base_app, 'macro create foo !echo foo')
-    run_cmd(base_app, 'macro create bar !echo bar')
+    run_cmd(base_app, "macro create foo !echo foo")
+    run_cmd(base_app, "macro create bar !echo bar")
 
     choices = base_app._get_macro_choices()
 
@@ -2301,8 +2374,8 @@ def test_get_macro_choices(base_app: cmd2.Cmd) -> None:
 
 def test_get_commands_aliases_and_macros_choices(base_app: cmd2.Cmd) -> None:
     # Add an alias and a macro
-    run_cmd(base_app, 'alias create fake_alias help')
-    run_cmd(base_app, 'macro create fake_macro !echo macro')
+    run_cmd(base_app, "alias create fake_alias help")
+    run_cmd(base_app, "macro create fake_macro !echo macro")
 
     # Add a command without a docstring
     import types
@@ -2315,27 +2388,31 @@ def test_get_commands_aliases_and_macros_choices(base_app: cmd2.Cmd) -> None:
     choices = base_app._get_commands_aliases_and_macros_choices()
 
     # All visible commands + our new command + alias + macro
-    expected_count = len(base_app.get_visible_commands()) + len(base_app.aliases) + len(base_app.macros)
+    expected_count = (
+        len(base_app.get_visible_commands())
+        + len(base_app.aliases)
+        + len(base_app.macros)
+    )
     assert len(choices) == expected_count
 
     # Verify alias
-    alias_item = next((item for item in choices if item == 'fake_alias'), None)
+    alias_item = next((item for item in choices if item == "fake_alias"), None)
     assert alias_item is not None
     assert alias_item.display_meta == "Alias for: help"
 
     # Verify macro
-    macro_item = next((item for item in choices if item == 'fake_macro'), None)
+    macro_item = next((item for item in choices if item == "fake_macro"), None)
     assert macro_item is not None
     assert macro_item.display_meta == "Macro: !echo macro"
 
     # Verify command with docstring (help)
-    help_item = next((item for item in choices if item == 'help'), None)
+    help_item = next((item for item in choices if item == "help"), None)
     assert help_item is not None
     # First line of help docstring
     assert "List available commands" in help_item.display_meta
 
     # Verify command without docstring
-    no_doc_item = next((item for item in choices if item == 'no_doc'), None)
+    no_doc_item = next((item for item in choices if item == "no_doc"), None)
     assert no_doc_item is not None
     assert no_doc_item.display_meta == ""
 
@@ -2351,69 +2428,71 @@ def test_get_settable_choices(base_app: cmd2.Cmd) -> None:
         str_value = str(cur_settable.value)
         assert str_value in cur_choice.display_meta
         assert ru.rich_text_to_string(cur_choice.table_row[0]) == str_value
-        assert ru.rich_text_to_string(cur_choice.table_row[1]) == cur_settable.description
+        assert (
+            ru.rich_text_to_string(cur_choice.table_row[1]) == cur_settable.description
+        )
 
 
 def test_completion_supported(base_app) -> None:
     # use_rawinput is True and completekey is non-empty -> True
     base_app.use_rawinput = True
-    base_app.completekey = 'tab'
+    base_app.completekey = "tab"
     assert base_app._completion_supported() is True
 
     # use_rawinput is False and completekey is non-empty -> False
     base_app.use_rawinput = False
-    base_app.completekey = 'tab'
+    base_app.completekey = "tab"
     assert base_app._completion_supported() is False
 
     # use_rawinput is True and completekey is empty -> False
     base_app.use_rawinput = True
-    base_app.completekey = ''
+    base_app.completekey = ""
     assert base_app._completion_supported() is False
 
     # use_rawinput is False and completekey is empty -> False
     base_app.use_rawinput = False
-    base_app.completekey = ''
+    base_app.completekey = ""
     assert base_app._completion_supported() is False
 
 
 def test_alias_no_subcommand(base_app) -> None:
-    _out, err = run_cmd(base_app, 'alias')
+    _out, err = run_cmd(base_app, "alias")
     assert "Usage: alias [-h]" in err[0]
     assert "Error: the following arguments are required: SUBCOMMAND" in err[1]
 
 
 def test_alias_create(base_app) -> None:
     # Create the alias
-    out, err = run_cmd(base_app, 'alias create fake run_pyscript')
+    out, err = run_cmd(base_app, "alias create fake run_pyscript")
     assert out == normalize("Alias 'fake' created")
     assert base_app.last_result is True
 
     # Use the alias
-    out, err = run_cmd(base_app, 'fake')
+    out, err = run_cmd(base_app, "fake")
     assert "the following arguments are required: script_path" in err[1]
 
     # See a list of aliases
-    out, err = run_cmd(base_app, 'alias list')
-    assert out == normalize('alias create fake run_pyscript')
+    out, err = run_cmd(base_app, "alias list")
+    assert out == normalize("alias create fake run_pyscript")
     assert len(base_app.last_result) == len(base_app.aliases)
-    assert base_app.last_result['fake'] == "run_pyscript"
+    assert base_app.last_result["fake"] == "run_pyscript"
 
     # Look up the new alias
-    out, err = run_cmd(base_app, 'alias list fake')
-    assert out == normalize('alias create fake run_pyscript')
+    out, err = run_cmd(base_app, "alias list fake")
+    assert out == normalize("alias create fake run_pyscript")
     assert len(base_app.last_result) == 1
-    assert base_app.last_result['fake'] == "run_pyscript"
+    assert base_app.last_result["fake"] == "run_pyscript"
 
     # Overwrite alias
-    out, err = run_cmd(base_app, 'alias create fake help')
+    out, err = run_cmd(base_app, "alias create fake help")
     assert out == normalize("Alias 'fake' overwritten")
     assert base_app.last_result is True
 
     # Look up the updated alias
-    out, err = run_cmd(base_app, 'alias list fake')
-    assert out == normalize('alias create fake help')
+    out, err = run_cmd(base_app, "alias list fake")
+    assert out == normalize("alias create fake help")
     assert len(base_app.last_result) == 1
-    assert base_app.last_result['fake'] == "help"
+    assert base_app.last_result["fake"] == "help"
 
 
 def test_alias_create_with_quoted_tokens(base_app) -> None:
@@ -2427,84 +2506,86 @@ def test_alias_create_with_quoted_tokens(base_app) -> None:
     assert out == normalize("Alias 'fake' created")
 
     # Look up the new alias and verify all quotes are preserved
-    out, _err = run_cmd(base_app, 'alias list fake')
+    out, _err = run_cmd(base_app, "alias list fake")
     assert out == normalize(create_command)
     assert len(base_app.last_result) == 1
     assert base_app.last_result[alias_name] == alias_command
 
 
-@pytest.mark.parametrize('alias_name', invalid_command_name)
+@pytest.mark.parametrize("alias_name", invalid_command_name)
 def test_alias_create_invalid_name(base_app, alias_name, capsys) -> None:
-    _out, err = run_cmd(base_app, f'alias create {alias_name} help')
+    _out, err = run_cmd(base_app, f"alias create {alias_name} help")
     assert "Invalid alias name" in err[0]
     assert base_app.last_result is False
 
 
 def test_alias_create_with_command_name(base_app) -> None:
-    _out, err = run_cmd(base_app, 'alias create help stuff')
+    _out, err = run_cmd(base_app, "alias create help stuff")
     assert "Alias cannot have the same name as a command" in err[0]
     assert base_app.last_result is False
 
 
 def test_alias_create_with_macro_name(base_app) -> None:
     macro = "my_macro"
-    run_cmd(base_app, f'macro create {macro} help')
-    _out, err = run_cmd(base_app, f'alias create {macro} help')
+    run_cmd(base_app, f"macro create {macro} help")
+    _out, err = run_cmd(base_app, f"alias create {macro} help")
     assert "Alias cannot have the same name as a macro" in err[0]
     assert base_app.last_result is False
 
 
 def test_alias_that_resolves_into_comment(base_app) -> None:
     # Create the alias
-    out, err = run_cmd(base_app, 'alias create fake ' + constants.COMMENT_CHAR + ' blah blah')
+    out, err = run_cmd(
+        base_app, "alias create fake " + constants.COMMENT_CHAR + " blah blah"
+    )
     assert out == normalize("Alias 'fake' created")
 
     # Use the alias
-    out, err = run_cmd(base_app, 'fake')
+    out, err = run_cmd(base_app, "fake")
     assert not out
     assert not err
 
 
 def test_alias_list_invalid_alias(base_app) -> None:
     # Look up invalid alias
-    _out, err = run_cmd(base_app, 'alias list invalid')
+    _out, err = run_cmd(base_app, "alias list invalid")
     assert "Alias 'invalid' not found" in err[0]
     assert base_app.last_result == {}
 
 
 def test_alias_delete(base_app) -> None:
     # Create an alias
-    run_cmd(base_app, 'alias create fake run_pyscript')
+    run_cmd(base_app, "alias create fake run_pyscript")
 
     # Delete the alias
-    out, _err = run_cmd(base_app, 'alias delete fake')
+    out, _err = run_cmd(base_app, "alias delete fake")
     assert out == normalize("Alias 'fake' deleted")
     assert base_app.last_result is True
 
 
 def test_alias_delete_all(base_app) -> None:
-    out, _err = run_cmd(base_app, 'alias delete --all')
+    out, _err = run_cmd(base_app, "alias delete --all")
     assert out == normalize("All aliases deleted")
     assert base_app.last_result is True
 
 
 def test_alias_delete_non_existing(base_app) -> None:
-    _out, err = run_cmd(base_app, 'alias delete fake')
+    _out, err = run_cmd(base_app, "alias delete fake")
     assert "Alias 'fake' does not exist" in err[0]
     assert base_app.last_result is True
 
 
 def test_alias_delete_no_name(base_app) -> None:
-    _out, err = run_cmd(base_app, 'alias delete')
+    _out, err = run_cmd(base_app, "alias delete")
     assert "Either --all or alias name(s)" in err[0]
     assert base_app.last_result is False
 
 
 def test_multiple_aliases(base_app) -> None:
-    alias1 = 'h1'
-    alias2 = 'h2'
-    run_cmd(base_app, f'alias create {alias1} help')
-    run_cmd(base_app, f'alias create {alias2} help -v')
+    alias1 = "h1"
+    alias2 = "h2"
+    run_cmd(base_app, f"alias create {alias1} help")
+    run_cmd(base_app, f"alias create {alias2} help -v")
     out, _err = run_cmd(base_app, alias1)
     verify_help_text(base_app, out)
 
@@ -2513,43 +2594,43 @@ def test_multiple_aliases(base_app) -> None:
 
 
 def test_macro_no_subcommand(base_app) -> None:
-    _out, err = run_cmd(base_app, 'macro')
+    _out, err = run_cmd(base_app, "macro")
     assert "Usage: macro [-h]" in err[0]
     assert "Error: the following arguments are required: SUBCOMMAND" in err[1]
 
 
 def test_macro_create(base_app) -> None:
     # Create the macro
-    out, err = run_cmd(base_app, 'macro create fake run_pyscript')
+    out, err = run_cmd(base_app, "macro create fake run_pyscript")
     assert out == normalize("Macro 'fake' created")
     assert base_app.last_result is True
 
     # Use the macro
-    out, err = run_cmd(base_app, 'fake')
+    out, err = run_cmd(base_app, "fake")
     assert "the following arguments are required: script_path" in err[1]
 
     # See a list of macros
-    out, err = run_cmd(base_app, 'macro list')
-    assert out == normalize('macro create fake run_pyscript')
+    out, err = run_cmd(base_app, "macro list")
+    assert out == normalize("macro create fake run_pyscript")
     assert len(base_app.last_result) == len(base_app.macros)
-    assert base_app.last_result['fake'] == "run_pyscript"
+    assert base_app.last_result["fake"] == "run_pyscript"
 
     # Look up the new macro
-    out, err = run_cmd(base_app, 'macro list fake')
-    assert out == normalize('macro create fake run_pyscript')
+    out, err = run_cmd(base_app, "macro list fake")
+    assert out == normalize("macro create fake run_pyscript")
     assert len(base_app.last_result) == 1
-    assert base_app.last_result['fake'] == "run_pyscript"
+    assert base_app.last_result["fake"] == "run_pyscript"
 
     # Overwrite macro
-    out, err = run_cmd(base_app, 'macro create fake help')
+    out, err = run_cmd(base_app, "macro create fake help")
     assert out == normalize("Macro 'fake' overwritten")
     assert base_app.last_result is True
 
     # Look up the updated macro
-    out, err = run_cmd(base_app, 'macro list fake')
-    assert out == normalize('macro create fake help')
+    out, err = run_cmd(base_app, "macro list fake")
+    assert out == normalize("macro create fake help")
     assert len(base_app.last_result) == 1
-    assert base_app.last_result['fake'] == "help"
+    assert base_app.last_result["fake"] == "help"
 
 
 def test_macro_create_with_quoted_tokens(base_app) -> None:
@@ -2563,154 +2644,156 @@ def test_macro_create_with_quoted_tokens(base_app) -> None:
     assert out == normalize("Macro 'fake' created")
 
     # Look up the new macro and verify all quotes are preserved
-    out, _err = run_cmd(base_app, 'macro list fake')
+    out, _err = run_cmd(base_app, "macro list fake")
     assert out == normalize(create_command)
     assert len(base_app.last_result) == 1
     assert base_app.last_result[macro_name] == macro_command
 
 
-@pytest.mark.parametrize('macro_name', invalid_command_name)
+@pytest.mark.parametrize("macro_name", invalid_command_name)
 def test_macro_create_invalid_name(base_app, macro_name) -> None:
-    _out, err = run_cmd(base_app, f'macro create {macro_name} help')
+    _out, err = run_cmd(base_app, f"macro create {macro_name} help")
     assert "Invalid macro name" in err[0]
     assert base_app.last_result is False
 
 
 def test_macro_create_with_command_name(base_app) -> None:
-    _out, err = run_cmd(base_app, 'macro create help stuff')
+    _out, err = run_cmd(base_app, "macro create help stuff")
     assert "Macro cannot have the same name as a command" in err[0]
     assert base_app.last_result is False
 
 
 def test_macro_create_with_alias_name(base_app) -> None:
     macro = "my_macro"
-    run_cmd(base_app, f'alias create {macro} help')
-    _out, err = run_cmd(base_app, f'macro create {macro} help')
+    run_cmd(base_app, f"alias create {macro} help")
+    _out, err = run_cmd(base_app, f"macro create {macro} help")
     assert "Macro cannot have the same name as an alias" in err[0]
     assert base_app.last_result is False
 
 
 def test_macro_create_with_args(base_app) -> None:
     # Create the macro
-    out, _err = run_cmd(base_app, 'macro create fake {1} {2}')
+    out, _err = run_cmd(base_app, "macro create fake {1} {2}")
     assert out == normalize("Macro 'fake' created")
 
     # Run the macro
-    out, _err = run_cmd(base_app, 'fake help -v')
+    out, _err = run_cmd(base_app, "fake help -v")
     verify_help_text(base_app, out)
 
 
 def test_macro_create_with_escaped_args(base_app) -> None:
     # Create the macro
-    out, err = run_cmd(base_app, 'macro create fake help {{1}}')
+    out, err = run_cmd(base_app, "macro create fake help {{1}}")
     assert out == normalize("Macro 'fake' created")
 
     # Run the macro
-    out, err = run_cmd(base_app, 'fake')
-    assert err[0].startswith('No help on {1}')
+    out, err = run_cmd(base_app, "fake")
+    assert err[0].startswith("No help on {1}")
 
 
 def test_macro_usage_with_missing_args(base_app) -> None:
     # Create the macro
-    out, err = run_cmd(base_app, 'macro create fake help {1} {2}')
+    out, err = run_cmd(base_app, "macro create fake help {1} {2}")
     assert out == normalize("Macro 'fake' created")
 
     # Run the macro
-    out, err = run_cmd(base_app, 'fake arg1')
+    out, err = run_cmd(base_app, "fake arg1")
     assert "expects at least 2 arguments" in err[0]
 
 
 def test_macro_usage_with_exta_args(base_app) -> None:
     # Create the macro
-    out, _err = run_cmd(base_app, 'macro create fake help {1}')
+    out, _err = run_cmd(base_app, "macro create fake help {1}")
     assert out == normalize("Macro 'fake' created")
 
     # Run the macro
-    out, _err = run_cmd(base_app, 'fake alias create')
+    out, _err = run_cmd(base_app, "fake alias create")
     assert "Usage: alias create" in out[0]
 
 
 def test_macro_create_with_missing_arg_nums(base_app) -> None:
     # Create the macro
-    _out, err = run_cmd(base_app, 'macro create fake help {1} {3}')
+    _out, err = run_cmd(base_app, "macro create fake help {1} {3}")
     assert "Not all numbers between 1 and 3" in err[0]
     assert base_app.last_result is False
 
 
 def test_macro_create_with_invalid_arg_num(base_app) -> None:
     # Create the macro
-    _out, err = run_cmd(base_app, 'macro create fake help {1} {-1} {0}')
+    _out, err = run_cmd(base_app, "macro create fake help {1} {-1} {0}")
     assert "Argument numbers must be greater than 0" in err[0]
     assert base_app.last_result is False
 
 
 def test_macro_create_with_unicode_numbered_arg(base_app) -> None:
     # Create the macro expecting 1 argument
-    out, err = run_cmd(base_app, 'macro create fake help {\N{ARABIC-INDIC DIGIT ONE}}')
+    out, err = run_cmd(base_app, "macro create fake help {\N{ARABIC-INDIC DIGIT ONE}}")
     assert out == normalize("Macro 'fake' created")
 
     # Run the macro
-    out, err = run_cmd(base_app, 'fake')
+    out, err = run_cmd(base_app, "fake")
     assert "expects at least 1 argument" in err[0]
 
 
 def test_macro_create_with_missing_unicode_arg_nums(base_app) -> None:
-    _out, err = run_cmd(base_app, 'macro create fake help {1} {\N{ARABIC-INDIC DIGIT THREE}}')
+    _out, err = run_cmd(
+        base_app, "macro create fake help {1} {\N{ARABIC-INDIC DIGIT THREE}}"
+    )
     assert "Not all numbers between 1 and 3" in err[0]
     assert base_app.last_result is False
 
 
 def test_macro_that_resolves_into_comment(base_app) -> None:
     # Create the macro
-    out, err = run_cmd(base_app, 'macro create fake {1} blah blah')
+    out, err = run_cmd(base_app, "macro create fake {1} blah blah")
     assert out == normalize("Macro 'fake' created")
 
     # Use the macro
-    out, err = run_cmd(base_app, 'fake ' + constants.COMMENT_CHAR)
+    out, err = run_cmd(base_app, "fake " + constants.COMMENT_CHAR)
     assert not out
     assert not err
 
 
 def test_macro_list_invalid_macro(base_app) -> None:
     # Look up invalid macro
-    _out, err = run_cmd(base_app, 'macro list invalid')
+    _out, err = run_cmd(base_app, "macro list invalid")
     assert "Macro 'invalid' not found" in err[0]
     assert base_app.last_result == {}
 
 
 def test_macro_delete(base_app) -> None:
     # Create an macro
-    run_cmd(base_app, 'macro create fake run_pyscript')
+    run_cmd(base_app, "macro create fake run_pyscript")
 
     # Delete the macro
-    out, _err = run_cmd(base_app, 'macro delete fake')
+    out, _err = run_cmd(base_app, "macro delete fake")
     assert out == normalize("Macro 'fake' deleted")
     assert base_app.last_result is True
 
 
 def test_macro_delete_all(base_app) -> None:
-    out, _err = run_cmd(base_app, 'macro delete --all')
+    out, _err = run_cmd(base_app, "macro delete --all")
     assert out == normalize("All macros deleted")
     assert base_app.last_result is True
 
 
 def test_macro_delete_non_existing(base_app) -> None:
-    _out, err = run_cmd(base_app, 'macro delete fake')
+    _out, err = run_cmd(base_app, "macro delete fake")
     assert "Macro 'fake' does not exist" in err[0]
     assert base_app.last_result is True
 
 
 def test_macro_delete_no_name(base_app) -> None:
-    _out, err = run_cmd(base_app, 'macro delete')
+    _out, err = run_cmd(base_app, "macro delete")
     assert "Either --all or macro name(s)" in err[0]
     assert base_app.last_result is False
 
 
 def test_multiple_macros(base_app) -> None:
-    macro1 = 'h1'
-    macro2 = 'h2'
-    run_cmd(base_app, f'macro create {macro1} help')
-    run_cmd(base_app, f'macro create {macro2} help -v')
+    macro1 = "h1"
+    macro2 = "h2"
+    run_cmd(base_app, f"macro create {macro1} help")
+    run_cmd(base_app, f"macro create {macro2} help -v")
     out, _err = run_cmd(base_app, macro1)
     verify_help_text(base_app, out)
 
@@ -2727,7 +2810,7 @@ def test_nonexistent_macro(base_app) -> None:
     exception = None
 
     try:
-        base_app._resolve_macro(StatementParser().parse('fake'))
+        base_app._resolve_macro(StatementParser().parse("fake"))
     except KeyError as e:
         exception = e
 
@@ -2736,7 +2819,7 @@ def test_nonexistent_macro(base_app) -> None:
 
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 def test_perror_style(base_app, capsys) -> None:
-    msg = 'testing...'
+    msg = "testing..."
     base_app.perror(msg)
     _out, err = capsys.readouterr()
     assert err == "\x1b[91mtesting...\x1b[0m\n"
@@ -2744,8 +2827,8 @@ def test_perror_style(base_app, capsys) -> None:
 
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 def test_perror_no_style(base_app, capsys) -> None:
-    msg = 'testing...'
-    end = '\n'
+    msg = "testing..."
+    end = "\n"
     base_app.perror(msg, style=None)
     _out, err = capsys.readouterr()
     assert err == msg + end
@@ -2753,7 +2836,7 @@ def test_perror_no_style(base_app, capsys) -> None:
 
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 def test_pexcept_style(base_app, capsys) -> None:
-    msg = Exception('testing...')
+    msg = Exception("testing...")
 
     base_app.pexcept(msg)
     _out, err = capsys.readouterr()
@@ -2763,14 +2846,14 @@ def test_pexcept_style(base_app, capsys) -> None:
 
 @with_ansi_style(ru.AllowStyle.NEVER)
 def test_pexcept_no_style(base_app, capsys) -> None:
-    msg = Exception('testing...')
+    msg = Exception("testing...")
 
     base_app.pexcept(msg)
     _out, err = capsys.readouterr()
     assert err.startswith("Exception: testing...")
 
 
-@pytest.mark.parametrize('chop', [True, False])
+@pytest.mark.parametrize("chop", [True, False])
 def test_ppaged_with_pager(outsim_app, monkeypatch, chop) -> None:
     """Force ppaged() to run the pager by mocking an actual terminal state."""
 
@@ -2783,11 +2866,11 @@ def test_ppaged_with_pager(outsim_app, monkeypatch, chop) -> None:
     stdout_mock.isatty.return_value = True
     monkeypatch.setattr(outsim_app, "stdout", stdout_mock)
 
-    if not sys.platform.startswith('win') and os.environ.get("TERM") is None:
-        monkeypatch.setenv('TERM', 'simulated')
+    if not sys.platform.startswith("win") and os.environ.get("TERM") is None:
+        monkeypatch.setenv("TERM", "simulated")
 
     # This will force ppaged to call Popen to run a pager
-    popen_mock = mock.MagicMock(name='Popen')
+    popen_mock = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", popen_mock)
     outsim_app.ppaged("Test", chop=chop)
 
@@ -2799,15 +2882,17 @@ def test_ppaged_with_pager(outsim_app, monkeypatch, chop) -> None:
 
 def test_ppaged_no_pager(outsim_app) -> None:
     """Since we're not in a fully-functional terminal, ppaged() will just call poutput()."""
-    msg = 'testing...'
-    end = '\n'
+    msg = "testing..."
+    end = "\n"
     outsim_app.ppaged(msg)
     out = outsim_app.stdout.getvalue()
     assert out == msg + end
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="termios is not available on Windows")
-@pytest.mark.parametrize('has_tcsetpgrp', [True, False])
+@pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="termios is not available on Windows"
+)
+@pytest.mark.parametrize("has_tcsetpgrp", [True, False])
 def test_ppaged_terminal_restoration(outsim_app, monkeypatch, has_tcsetpgrp) -> None:
     """Test terminal restoration in ppaged() after pager exits."""
     # Make it look like we're in a terminal
@@ -2820,8 +2905,8 @@ def test_ppaged_terminal_restoration(outsim_app, monkeypatch, has_tcsetpgrp) -> 
     stdout_mock.isatty.return_value = True
     monkeypatch.setattr(outsim_app, "stdout", stdout_mock)
 
-    if not sys.platform.startswith('win') and os.environ.get("TERM") is None:
-        monkeypatch.setenv('TERM', 'simulated')
+    if not sys.platform.startswith("win") and os.environ.get("TERM") is None:
+        monkeypatch.setenv("TERM", "simulated")
 
     # Mock termios and signal since they are imported within the method
     termios_mock = mock.MagicMock()
@@ -2829,10 +2914,10 @@ def test_ppaged_terminal_restoration(outsim_app, monkeypatch, has_tcsetpgrp) -> 
     import termios
 
     termios_mock.error = termios.error
-    monkeypatch.setitem(sys.modules, 'termios', termios_mock)
+    monkeypatch.setitem(sys.modules, "termios", termios_mock)
 
     signal_mock = mock.MagicMock()
-    monkeypatch.setitem(sys.modules, 'signal', signal_mock)
+    monkeypatch.setitem(sys.modules, "signal", signal_mock)
 
     # Mock os.tcsetpgrp and os.getpgrp
     if has_tcsetpgrp:
@@ -2842,7 +2927,7 @@ def test_ppaged_terminal_restoration(outsim_app, monkeypatch, has_tcsetpgrp) -> 
         monkeypatch.delattr(os, "tcsetpgrp", raising=False)
 
     # Mock subprocess.Popen
-    popen_mock = mock.MagicMock(name='Popen')
+    popen_mock = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", popen_mock)
 
     # Set initial termios settings so the logic will run
@@ -2857,10 +2942,14 @@ def test_ppaged_terminal_restoration(outsim_app, monkeypatch, has_tcsetpgrp) -> 
         os.tcsetpgrp.assert_called_once_with(0, 123)
         signal_mock.signal.assert_any_call(signal_mock.SIGTTOU, signal_mock.SIG_IGN)
 
-    termios_mock.tcsetattr.assert_called_once_with(0, termios_mock.TCSANOW, dummy_settings)
+    termios_mock.tcsetattr.assert_called_once_with(
+        0, termios_mock.TCSANOW, dummy_settings
+    )
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="termios is not available on Windows")
+@pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="termios is not available on Windows"
+)
 def test_ppaged_terminal_restoration_exceptions(outsim_app, monkeypatch) -> None:
     """Test that terminal restoration in ppaged() handles exceptions gracefully."""
     # Make it look like we're in a terminal
@@ -2873,8 +2962,8 @@ def test_ppaged_terminal_restoration_exceptions(outsim_app, monkeypatch) -> None
     stdout_mock.isatty.return_value = True
     monkeypatch.setattr(outsim_app, "stdout", stdout_mock)
 
-    if not sys.platform.startswith('win') and os.environ.get("TERM") is None:
-        monkeypatch.setenv('TERM', 'simulated')
+    if not sys.platform.startswith("win") and os.environ.get("TERM") is None:
+        monkeypatch.setenv("TERM", "simulated")
 
     # Mock termios and make it raise an error
     termios_mock = mock.MagicMock()
@@ -2882,16 +2971,16 @@ def test_ppaged_terminal_restoration_exceptions(outsim_app, monkeypatch) -> None
 
     termios_mock.error = termios.error
     termios_mock.tcsetattr.side_effect = termios.error("Restoration failed")
-    monkeypatch.setitem(sys.modules, 'termios', termios_mock)
+    monkeypatch.setitem(sys.modules, "termios", termios_mock)
 
-    monkeypatch.setitem(sys.modules, 'signal', mock.MagicMock())
+    monkeypatch.setitem(sys.modules, "signal", mock.MagicMock())
 
     # Mock os.tcsetpgrp and os.getpgrp to prevent OSError before tcsetattr
     monkeypatch.setattr(os, "tcsetpgrp", mock.Mock(), raising=False)
     monkeypatch.setattr(os, "getpgrp", mock.Mock(return_value=123), raising=False)
 
     # Mock subprocess.Popen
-    popen_mock = mock.MagicMock(name='Popen')
+    popen_mock = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", popen_mock)
 
     # Set initial termios settings
@@ -2904,7 +2993,9 @@ def test_ppaged_terminal_restoration_exceptions(outsim_app, monkeypatch) -> None
     assert termios_mock.tcsetattr.called
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="termios is not available on Windows")
+@pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="termios is not available on Windows"
+)
 def test_ppaged_terminal_restoration_no_settings(outsim_app, monkeypatch) -> None:
     """Test that terminal restoration in ppaged() is skipped if no settings are saved."""
     # Make it look like we're in a terminal
@@ -2917,15 +3008,15 @@ def test_ppaged_terminal_restoration_no_settings(outsim_app, monkeypatch) -> Non
     stdout_mock.isatty.return_value = True
     monkeypatch.setattr(outsim_app, "stdout", stdout_mock)
 
-    if not sys.platform.startswith('win') and os.environ.get("TERM") is None:
-        monkeypatch.setenv('TERM', 'simulated')
+    if not sys.platform.startswith("win") and os.environ.get("TERM") is None:
+        monkeypatch.setenv("TERM", "simulated")
 
     # Mock termios
     termios_mock = mock.MagicMock()
-    monkeypatch.setitem(sys.modules, 'termios', termios_mock)
+    monkeypatch.setitem(sys.modules, "termios", termios_mock)
 
     # Mock subprocess.Popen
-    popen_mock = mock.MagicMock(name='Popen')
+    popen_mock = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", popen_mock)
 
     # Ensure initial termios settings is None
@@ -2938,7 +3029,9 @@ def test_ppaged_terminal_restoration_no_settings(outsim_app, monkeypatch) -> Non
     assert not termios_mock.tcsetattr.called
 
 
-@pytest.mark.skipif(sys.platform.startswith('win'), reason="termios is not available on Windows")
+@pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="termios is not available on Windows"
+)
 def test_ppaged_terminal_restoration_oserror(outsim_app, monkeypatch) -> None:
     """Test that terminal restoration in ppaged() handles OSError gracefully."""
     # Make it look like we're in a terminal
@@ -2951,14 +3044,19 @@ def test_ppaged_terminal_restoration_oserror(outsim_app, monkeypatch) -> None:
     stdout_mock.isatty.return_value = True
     monkeypatch.setattr(outsim_app, "stdout", stdout_mock)
 
-    if not sys.platform.startswith('win') and os.environ.get("TERM") is None:
-        monkeypatch.setenv('TERM', 'simulated')
+    if not sys.platform.startswith("win") and os.environ.get("TERM") is None:
+        monkeypatch.setenv("TERM", "simulated")
 
     # Mock signal
-    monkeypatch.setitem(sys.modules, 'signal', mock.MagicMock())
+    monkeypatch.setitem(sys.modules, "signal", mock.MagicMock())
 
     # Mock os.tcsetpgrp to raise OSError
-    monkeypatch.setattr(os, "tcsetpgrp", mock.Mock(side_effect=OSError("Permission denied")), raising=False)
+    monkeypatch.setattr(
+        os,
+        "tcsetpgrp",
+        mock.Mock(side_effect=OSError("Permission denied")),
+        raising=False,
+    )
     monkeypatch.setattr(os, "getpgrp", mock.Mock(return_value=123), raising=False)
 
     # Mock termios
@@ -2966,10 +3064,10 @@ def test_ppaged_terminal_restoration_oserror(outsim_app, monkeypatch) -> None:
     import termios
 
     termios_mock.error = termios.error
-    monkeypatch.setitem(sys.modules, 'termios', termios_mock)
+    monkeypatch.setitem(sys.modules, "termios", termios_mock)
 
     # Mock subprocess.Popen
-    popen_mock = mock.MagicMock(name='Popen')
+    popen_mock = mock.MagicMock(name="Popen")
     monkeypatch.setattr("subprocess.Popen", popen_mock)
 
     # Set initial termios settings
@@ -2989,7 +3087,7 @@ def test_ppaged_terminal_restoration_oserror(outsim_app, monkeypatch) -> None:
 # don't need to test all the parsing logic here, because
 # parseline just calls StatementParser.parse_command_only()
 def test_parseline_empty(base_app) -> None:
-    statement = ''
+    statement = ""
     command, args, line = base_app.parseline(statement)
     assert not command
     assert not args
@@ -2999,7 +3097,7 @@ def test_parseline_empty(base_app) -> None:
 def test_parseline_quoted(base_app) -> None:
     statement = " command with 'partially completed quotes  "
     command, args, line = base_app.parseline(statement)
-    assert command == 'command'
+    assert command == "command"
     assert args == "with 'partially completed quotes  "
     assert line == statement.lstrip()
 
@@ -3017,7 +3115,7 @@ def test_onecmd_raw_str_quit(outsim_app) -> None:
     stop = outsim_app.onecmd(line)
     out = outsim_app.stdout.getvalue()
     assert stop
-    assert out == ''
+    assert out == ""
 
 
 def test_onecmd_add_to_history(outsim_app) -> None:
@@ -3041,21 +3139,21 @@ def test_get_all_commands(base_app) -> None:
     # Verify that the base app has the expected commands
     commands = base_app.get_all_commands()
     expected_commands = [
-        '_relative_run_script',
-        'alias',
-        'edit',
-        'eof',
-        'help',
-        'history',
-        'ipy',
-        'macro',
-        'py',
-        'quit',
-        'run_pyscript',
-        'run_script',
-        'set',
-        'shell',
-        'shortcuts',
+        "_relative_run_script",
+        "alias",
+        "edit",
+        "eof",
+        "help",
+        "history",
+        "ipy",
+        "macro",
+        "py",
+        "quit",
+        "run_pyscript",
+        "run_script",
+        "set",
+        "shell",
+        "shortcuts",
     ]
     assert commands == expected_commands
 
@@ -3079,10 +3177,10 @@ def test_get_help_topics_hidden() -> None:
             pass
 
     app = TestApp()
-    assert 'my_cmd' in app.get_help_topics()
+    assert "my_cmd" in app.get_help_topics()
 
-    app.hidden_commands.append('my_cmd')
-    assert 'my_cmd' not in app.get_help_topics()
+    app.hidden_commands.append("my_cmd")
+    assert "my_cmd" not in app.get_help_topics()
 
 
 class ReplWithExitCode(cmd2.Cmd):
@@ -3112,7 +3210,7 @@ class ReplWithExitCode(cmd2.Cmd):
 
     def postloop(self) -> None:
         """Hook method executed once when the cmdloop() method is about to return."""
-        self.poutput(f'exiting with code: {self.exit_code}')
+        self.poutput(f"exiting with code: {self.exit_code}")
 
 
 @pytest.fixture
@@ -3127,10 +3225,10 @@ def test_exit_code_default(exit_code_repl, monkeypatch) -> None:
     app.use_rawinput = True
 
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='exit')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="exit")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    expected = 'exiting with code: 0\n'
+    expected = "exiting with code: 0\n"
 
     # Run the command loop
     app.cmdloop()
@@ -3143,10 +3241,10 @@ def test_exit_code_nonzero(exit_code_repl, monkeypatch) -> None:
     app.use_rawinput = True
 
     # Mock out the input call so we don't actually wait for a user's response on stdin
-    read_input_mock = mock.MagicMock(name='read_input', return_value='exit 23')
+    read_input_mock = mock.MagicMock(name="read_input", return_value="exit 23")
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
-    expected = 'exiting with code: 23\n'
+    expected = "exiting with code: 23\n"
 
     # Run the command loop
     app.cmdloop()
@@ -3171,114 +3269,114 @@ class AnsiApp(cmd2.Cmd):
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 def test_ansi_pouterr_always_tty(mocker, capsys) -> None:
     app = AnsiApp()
-    mocker.patch.object(app.stdout, 'isatty', return_value=True)
-    mocker.patch.object(sys.stderr, 'isatty', return_value=True)
+    mocker.patch.object(app.stdout, "isatty", return_value=True)
+    mocker.patch.object(sys.stderr, "isatty", return_value=True)
 
-    app.onecmd_plus_hooks('echo_error oopsie')
+    app.onecmd_plus_hooks("echo_error oopsie")
     out, err = capsys.readouterr()
     # if colors are on, the output should have some ANSI style sequences in it
-    assert len(out) > len('oopsie\n')
-    assert 'oopsie' in out
-    assert len(err) > len('oopsie\n')
-    assert 'oopsie' in err
+    assert len(out) > len("oopsie\n")
+    assert "oopsie" in out
+    assert len(err) > len("oopsie\n")
+    assert "oopsie" in err
 
     # but this one shouldn't
-    app.onecmd_plus_hooks('echo oopsie')
+    app.onecmd_plus_hooks("echo oopsie")
     out, err = capsys.readouterr()
-    assert out == 'oopsie\n'
+    assert out == "oopsie\n"
     # errors always have colors
-    assert len(err) > len('oopsie\n')
-    assert 'oopsie' in err
+    assert len(err) > len("oopsie\n")
+    assert "oopsie" in err
 
 
 @with_ansi_style(ru.AllowStyle.ALWAYS)
 def test_ansi_pouterr_always_notty(mocker, capsys) -> None:
     app = AnsiApp()
-    mocker.patch.object(app.stdout, 'isatty', return_value=False)
-    mocker.patch.object(sys.stderr, 'isatty', return_value=False)
+    mocker.patch.object(app.stdout, "isatty", return_value=False)
+    mocker.patch.object(sys.stderr, "isatty", return_value=False)
 
-    app.onecmd_plus_hooks('echo_error oopsie')
+    app.onecmd_plus_hooks("echo_error oopsie")
     out, err = capsys.readouterr()
     # if colors are on, the output should have some ANSI style sequences in it
-    assert len(out) > len('oopsie\n')
-    assert 'oopsie' in out
-    assert len(err) > len('oopsie\n')
-    assert 'oopsie' in err
+    assert len(out) > len("oopsie\n")
+    assert "oopsie" in out
+    assert len(err) > len("oopsie\n")
+    assert "oopsie" in err
 
     # but this one shouldn't
-    app.onecmd_plus_hooks('echo oopsie')
+    app.onecmd_plus_hooks("echo oopsie")
     out, err = capsys.readouterr()
-    assert out == 'oopsie\n'
+    assert out == "oopsie\n"
     # errors always have colors
-    assert len(err) > len('oopsie\n')
-    assert 'oopsie' in err
+    assert len(err) > len("oopsie\n")
+    assert "oopsie" in err
 
 
 @with_ansi_style(ru.AllowStyle.TERMINAL)
 def test_ansi_terminal_tty(mocker, capsys) -> None:
     app = AnsiApp()
-    mocker.patch.object(app.stdout, 'isatty', return_value=True)
-    mocker.patch.object(sys.stderr, 'isatty', return_value=True)
+    mocker.patch.object(app.stdout, "isatty", return_value=True)
+    mocker.patch.object(sys.stderr, "isatty", return_value=True)
 
-    app.onecmd_plus_hooks('echo_error oopsie')
+    app.onecmd_plus_hooks("echo_error oopsie")
     # if colors are on, the output should have some ANSI style sequences in it
     out, err = capsys.readouterr()
-    assert len(out) > len('oopsie\n')
-    assert 'oopsie' in out
-    assert len(err) > len('oopsie\n')
-    assert 'oopsie' in err
+    assert len(out) > len("oopsie\n")
+    assert "oopsie" in out
+    assert len(err) > len("oopsie\n")
+    assert "oopsie" in err
 
     # but this one shouldn't
-    app.onecmd_plus_hooks('echo oopsie')
+    app.onecmd_plus_hooks("echo oopsie")
     out, err = capsys.readouterr()
-    assert out == 'oopsie\n'
-    assert len(err) > len('oopsie\n')
-    assert 'oopsie' in err
+    assert out == "oopsie\n"
+    assert len(err) > len("oopsie\n")
+    assert "oopsie" in err
 
 
 @with_ansi_style(ru.AllowStyle.TERMINAL)
 def test_ansi_terminal_notty(mocker, capsys) -> None:
     app = AnsiApp()
-    mocker.patch.object(app.stdout, 'isatty', return_value=False)
-    mocker.patch.object(sys.stderr, 'isatty', return_value=False)
+    mocker.patch.object(app.stdout, "isatty", return_value=False)
+    mocker.patch.object(sys.stderr, "isatty", return_value=False)
 
-    app.onecmd_plus_hooks('echo_error oopsie')
+    app.onecmd_plus_hooks("echo_error oopsie")
     out, err = capsys.readouterr()
-    assert out == err == 'oopsie\n'
+    assert out == err == "oopsie\n"
 
-    app.onecmd_plus_hooks('echo oopsie')
+    app.onecmd_plus_hooks("echo oopsie")
     out, err = capsys.readouterr()
-    assert out == err == 'oopsie\n'
+    assert out == err == "oopsie\n"
 
 
 @with_ansi_style(ru.AllowStyle.NEVER)
 def test_ansi_never_tty(mocker, capsys) -> None:
     app = AnsiApp()
-    mocker.patch.object(app.stdout, 'isatty', return_value=True)
-    mocker.patch.object(sys.stderr, 'isatty', return_value=True)
+    mocker.patch.object(app.stdout, "isatty", return_value=True)
+    mocker.patch.object(sys.stderr, "isatty", return_value=True)
 
-    app.onecmd_plus_hooks('echo_error oopsie')
+    app.onecmd_plus_hooks("echo_error oopsie")
     out, err = capsys.readouterr()
-    assert out == err == 'oopsie\n'
+    assert out == err == "oopsie\n"
 
-    app.onecmd_plus_hooks('echo oopsie')
+    app.onecmd_plus_hooks("echo oopsie")
     out, err = capsys.readouterr()
-    assert out == err == 'oopsie\n'
+    assert out == err == "oopsie\n"
 
 
 @with_ansi_style(ru.AllowStyle.NEVER)
 def test_ansi_never_notty(mocker, capsys) -> None:
     app = AnsiApp()
-    mocker.patch.object(app.stdout, 'isatty', return_value=False)
-    mocker.patch.object(sys.stderr, 'isatty', return_value=False)
+    mocker.patch.object(app.stdout, "isatty", return_value=False)
+    mocker.patch.object(sys.stderr, "isatty", return_value=False)
 
-    app.onecmd_plus_hooks('echo_error oopsie')
+    app.onecmd_plus_hooks("echo_error oopsie")
     out, err = capsys.readouterr()
-    assert out == err == 'oopsie\n'
+    assert out == err == "oopsie\n"
 
-    app.onecmd_plus_hooks('echo oopsie')
+    app.onecmd_plus_hooks("echo oopsie")
     out, err = capsys.readouterr()
-    assert out == err == 'oopsie\n'
+    assert out == err == "oopsie\n"
 
 
 class DisableCommandsApp(cmd2.Cmd):
@@ -3294,10 +3392,10 @@ class DisableCommandsApp(cmd2.Cmd):
         self.poutput("The real has_helper_funcs")
 
     def help_has_helper_funcs(self) -> None:
-        self.poutput('Help for has_helper_funcs')
+        self.poutput("Help for has_helper_funcs")
 
     def complete_has_helper_funcs(self, *args) -> Completions:
-        return Completions.from_values(['result'])
+        return Completions.from_values(["result"])
 
     @cmd2.with_category(category_name)
     def do_has_no_helper_funcs(self, arg) -> None:
@@ -3324,33 +3422,35 @@ def test_disable_and_enable_category(disable_commands_app: DisableCommandsApp) -
     ##########################################################################
     # Disable the category
     ##########################################################################
-    message_to_print = 'These commands are currently disabled'
-    disable_commands_app.disable_category(disable_commands_app.category_name, message_to_print)
+    message_to_print = "These commands are currently disabled"
+    disable_commands_app.disable_category(
+        disable_commands_app.category_name, message_to_print
+    )
 
     # Make sure all the commands and help on those commands displays the message
-    out, err = run_cmd(disable_commands_app, 'has_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "has_helper_funcs")
     assert err[0].startswith(message_to_print)
 
-    out, err = run_cmd(disable_commands_app, 'help has_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "help has_helper_funcs")
     assert err[0].startswith(message_to_print)
 
-    out, err = run_cmd(disable_commands_app, 'has_no_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "has_no_helper_funcs")
     assert err[0].startswith(message_to_print)
 
-    out, err = run_cmd(disable_commands_app, 'help has_no_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "help has_no_helper_funcs")
     assert err[0].startswith(message_to_print)
 
     # Make sure neither function completes
-    text = ''
-    line = f'has_helper_funcs {text}'
+    text = ""
+    line = f"has_helper_funcs {text}"
     endidx = len(line)
     begidx = endidx - len(text)
 
     completions = disable_commands_app.complete(text, line, begidx, endidx)
     assert not completions
 
-    text = ''
-    line = f'has_no_helper_funcs {text}'
+    text = ""
+    line = f"has_no_helper_funcs {text}"
     endidx = len(line)
     begidx = endidx - len(text)
 
@@ -3359,12 +3459,12 @@ def test_disable_and_enable_category(disable_commands_app: DisableCommandsApp) -
 
     # Make sure both commands are invisible
     visible_commands = disable_commands_app.get_visible_commands()
-    assert 'has_helper_funcs' not in visible_commands
-    assert 'has_no_helper_funcs' not in visible_commands
+    assert "has_helper_funcs" not in visible_commands
+    assert "has_no_helper_funcs" not in visible_commands
 
     # Make sure get_help_topics() filters out disabled commands
     help_topics = disable_commands_app.get_help_topics()
-    assert 'has_helper_funcs' not in help_topics
+    assert "has_helper_funcs" not in help_topics
 
     ##########################################################################
     # Enable the category
@@ -3372,21 +3472,21 @@ def test_disable_and_enable_category(disable_commands_app: DisableCommandsApp) -
     disable_commands_app.enable_category(disable_commands_app.category_name)
 
     # Make sure all the commands and help on those commands are restored
-    out, err = run_cmd(disable_commands_app, 'has_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "has_helper_funcs")
     assert out[0] == "The real has_helper_funcs"
 
-    out, err = run_cmd(disable_commands_app, 'help has_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "help has_helper_funcs")
     assert out[0] == "Help for has_helper_funcs"
 
-    out, err = run_cmd(disable_commands_app, 'has_no_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "has_no_helper_funcs")
     assert out[0] == "The real has_no_helper_funcs"
 
-    out, err = run_cmd(disable_commands_app, 'help has_no_helper_funcs')
+    out, err = run_cmd(disable_commands_app, "help has_no_helper_funcs")
     assert out[0] == "Help for has_no_helper_funcs"
 
     # has_helper_funcs should complete now
-    text = ''
-    line = f'has_helper_funcs {text}'
+    text = ""
+    line = f"has_helper_funcs {text}"
     endidx = len(line)
     begidx = endidx - len(text)
 
@@ -3394,8 +3494,8 @@ def test_disable_and_enable_category(disable_commands_app: DisableCommandsApp) -
     assert completions[0].text == "result"
 
     # has_no_helper_funcs had no completer originally, so there should be no results
-    text = ''
-    line = f'has_no_helper_funcs {text}'
+    text = ""
+    line = f"has_no_helper_funcs {text}"
     endidx = len(line)
     begidx = endidx - len(text)
 
@@ -3404,18 +3504,18 @@ def test_disable_and_enable_category(disable_commands_app: DisableCommandsApp) -
 
     # Make sure both commands are visible
     visible_commands = disable_commands_app.get_visible_commands()
-    assert 'has_helper_funcs' in visible_commands
-    assert 'has_no_helper_funcs' in visible_commands
+    assert "has_helper_funcs" in visible_commands
+    assert "has_no_helper_funcs" in visible_commands
 
     # Make sure get_help_topics() contains our help function
     help_topics = disable_commands_app.get_help_topics()
-    assert 'has_helper_funcs' in help_topics
+    assert "has_helper_funcs" in help_topics
 
 
 def test_enable_enabled_command(disable_commands_app) -> None:
     # Test enabling a command that is not disabled
     saved_len = len(disable_commands_app.disabled_commands)
-    disable_commands_app.enable_command('has_helper_funcs')
+    disable_commands_app.enable_command("has_helper_funcs")
 
     # The number of disabled commands should not have changed
     assert saved_len == len(disable_commands_app.disabled_commands)
@@ -3423,13 +3523,13 @@ def test_enable_enabled_command(disable_commands_app) -> None:
 
 def test_disable_fake_command(disable_commands_app) -> None:
     with pytest.raises(AttributeError):
-        disable_commands_app.disable_command('fake', 'fake message')
+        disable_commands_app.disable_command("fake", "fake message")
 
 
 def test_disable_command_twice(disable_commands_app) -> None:
     saved_len = len(disable_commands_app.disabled_commands)
-    message_to_print = 'These commands are currently disabled'
-    disable_commands_app.disable_command('has_helper_funcs', message_to_print)
+    message_to_print = "These commands are currently disabled"
+    disable_commands_app.disable_command("has_helper_funcs", message_to_print)
 
     # The number of disabled commands should have increased one
     new_len = len(disable_commands_app.disabled_commands)
@@ -3437,26 +3537,26 @@ def test_disable_command_twice(disable_commands_app) -> None:
     saved_len = new_len
 
     # Disable again and the length should not change
-    disable_commands_app.disable_command('has_helper_funcs', message_to_print)
+    disable_commands_app.disable_command("has_helper_funcs", message_to_print)
     new_len = len(disable_commands_app.disabled_commands)
     assert saved_len == new_len
 
 
 def test_disabled_command_not_in_history(disable_commands_app) -> None:
-    message_to_print = 'These commands are currently disabled'
-    disable_commands_app.disable_command('has_helper_funcs', message_to_print)
+    message_to_print = "These commands are currently disabled"
+    disable_commands_app.disable_command("has_helper_funcs", message_to_print)
 
     saved_len = len(disable_commands_app.history)
-    run_cmd(disable_commands_app, 'has_helper_funcs')
+    run_cmd(disable_commands_app, "has_helper_funcs")
     assert saved_len == len(disable_commands_app.history)
 
 
 def test_disabled_message_command_name(disable_commands_app) -> None:
-    message_to_print = f'{COMMAND_NAME} is currently disabled'
-    disable_commands_app.disable_command('has_helper_funcs', message_to_print)
+    message_to_print = f"{COMMAND_NAME} is currently disabled"
+    disable_commands_app.disable_command("has_helper_funcs", message_to_print)
 
-    _out, err = run_cmd(disable_commands_app, 'has_helper_funcs')
-    assert err[0].startswith('has_helper_funcs is currently disabled')
+    _out, err = run_cmd(disable_commands_app, "has_helper_funcs")
+    assert err[0].startswith("has_helper_funcs is currently disabled")
 
 
 def test_register_command_in_enabled_category(disable_commands_app) -> None:
@@ -3464,24 +3564,26 @@ def test_register_command_in_enabled_category(disable_commands_app) -> None:
     cs = DisableCommandSet()
     disable_commands_app.register_command_set(cs)
 
-    out, _err = run_cmd(disable_commands_app, 'new_command')
+    out, _err = run_cmd(disable_commands_app, "new_command")
     assert out[0] == "CommandSet function is enabled"
 
 
 def test_register_command_in_disabled_category(disable_commands_app) -> None:
     message_to_print = "CommandSet function is disabled"
-    disable_commands_app.disable_category(DisableCommandSet.category_name, message_to_print)
+    disable_commands_app.disable_category(
+        DisableCommandSet.category_name, message_to_print
+    )
     cs = DisableCommandSet()
     disable_commands_app.register_command_set(cs)
 
-    _out, err = run_cmd(disable_commands_app, 'new_command')
+    _out, err = run_cmd(disable_commands_app, "new_command")
     assert err[0] == message_to_print
 
 
 def test_enable_enabled_category(disable_commands_app) -> None:
     # Test enabling a category that is not disabled
     saved_len = len(disable_commands_app.disabled_categories)
-    disable_commands_app.enable_category('Test Category')
+    disable_commands_app.enable_category("Test Category")
 
     # The number of disabled categories should not have changed
     assert saved_len == len(disable_commands_app.disabled_categories)
@@ -3489,8 +3591,8 @@ def test_enable_enabled_category(disable_commands_app) -> None:
 
 def test_disable_category_twice(disable_commands_app) -> None:
     saved_len = len(disable_commands_app.disabled_categories)
-    message_to_print = 'These commands are currently disabled'
-    disable_commands_app.disable_category('Test Category', message_to_print)
+    message_to_print = "These commands are currently disabled"
+    disable_commands_app.disable_category("Test Category", message_to_print)
 
     # The number of disabled categories should have increased one
     new_len = len(disable_commands_app.disabled_categories)
@@ -3498,18 +3600,22 @@ def test_disable_category_twice(disable_commands_app) -> None:
     saved_len = new_len
 
     # Disable again and the length should not change
-    disable_commands_app.disable_category('Test Category', message_to_print)
+    disable_commands_app.disable_category("Test Category", message_to_print)
     new_len = len(disable_commands_app.disabled_categories)
     assert saved_len == new_len
 
 
-@pytest.mark.parametrize('silence_startup_script', [True, False])
+@pytest.mark.parametrize("silence_startup_script", [True, False])
 def test_startup_script(request, capsys, silence_startup_script) -> None:
     test_dir = os.path.dirname(request.module.__file__)
-    startup_script = os.path.join(test_dir, '.cmd2rc')
-    app = cmd2.Cmd(allow_cli_args=False, startup_script=startup_script, silence_startup_script=silence_startup_script)
+    startup_script = os.path.join(test_dir, ".cmd2rc")
+    app = cmd2.Cmd(
+        allow_cli_args=False,
+        startup_script=startup_script,
+        silence_startup_script=silence_startup_script,
+    )
     assert len(app._startup_commands) == 1
-    app._startup_commands.append('quit')
+    app._startup_commands.append("quit")
     app.cmdloop()
 
     out, _err = capsys.readouterr()
@@ -3518,21 +3624,24 @@ def test_startup_script(request, capsys, silence_startup_script) -> None:
     else:
         assert out
 
-    out, _err = run_cmd(app, 'alias list')
+    out, _err = run_cmd(app, "alias list")
     assert len(out) > 1
-    assert 'alias create ls' in out[0]
+    assert "alias create ls" in out[0]
 
 
-@pytest.mark.parametrize('startup_script', odd_file_names)
+@pytest.mark.parametrize("startup_script", odd_file_names)
 def test_startup_script_with_odd_file_names(startup_script) -> None:
     """Test file names with various patterns"""
     # Mock os.path.exists to trick cmd2 into adding this script to its startup commands
     saved_exists = os.path.exists
-    os.path.exists = mock.MagicMock(name='exists', return_value=True)
+    os.path.exists = mock.MagicMock(name="exists", return_value=True)
 
     app = cmd2.Cmd(allow_cli_args=False, startup_script=startup_script)
     assert len(app._startup_commands) == 1
-    assert app._startup_commands[0] == f"run_script {su.quote(os.path.abspath(startup_script))}"
+    assert (
+        app._startup_commands[0]
+        == f"run_script {su.quote(os.path.abspath(startup_script))}"
+    )
 
     # Restore os.path.exists
     os.path.exists = saved_exists
@@ -3563,8 +3672,8 @@ def test_command_synonym_parser() -> None:
 
 def test_custom_completekey():
     # Test setting a custom completekey
-    app = cmd2.Cmd(completekey='?')
-    assert app.completekey == '?'
+    app = cmd2.Cmd(completekey="?")
+    assert app.completekey == "?"
 
 
 def test_prompt_session_init_exception(monkeypatch):
@@ -3584,28 +3693,30 @@ def test_prompt_session_init_exception(monkeypatch):
     # Check args of second call
     call_args = mock_session.call_args_list[1]
     kwargs = call_args[1]
-    assert isinstance(kwargs['input'], DummyInput)
-    assert isinstance(kwargs['output'], DummyOutput)
+    assert isinstance(kwargs["input"], DummyInput)
+    assert isinstance(kwargs["output"], DummyOutput)
 
 
 def test_pager_on_windows(monkeypatch):
     monkeypatch.setattr("sys.platform", "win32")
     app = cmd2.Cmd()
-    assert app.pager == 'more'
-    assert app.pager_chop == 'more'
+    assert app.pager == "more"
+    assert app.pager_chop == "more"
 
 
 def test_path_complete_users_windows(monkeypatch, base_app):
     monkeypatch.setattr("sys.platform", "win32")
 
     # Mock os.path.expanduser and isdir
-    monkeypatch.setattr("os.path.expanduser", lambda p: '/home/user' if p == '~user' else p)
-    monkeypatch.setattr("os.path.isdir", lambda p: p == '/home/user')
+    monkeypatch.setattr(
+        "os.path.expanduser", lambda p: "/home/user" if p == "~user" else p
+    )
+    monkeypatch.setattr("os.path.isdir", lambda p: p == "/home/user")
 
-    matches = base_app.path_complete('~user', 'cmd ~user', 0, 9)
+    matches = base_app.path_complete("~user", "cmd ~user", 0, 9)
     # Should contain ~user/ (or ~user\ depending on sep)
     # Since we didn't mock os.path.sep, it will use system separator.
-    expected = '~user' + os.path.sep
+    expected = "~user" + os.path.sep
     assert expected in matches
 
 
@@ -3642,7 +3753,7 @@ def test_async_alert_success(base_app):
     # Verify functionality of the callback
     callback = mock_loop.call_soon_threadsafe.call_args[0][0]
 
-    with mock.patch('builtins.print') as mock_print:
+    with mock.patch("builtins.print") as mock_print:
         callback()
         mock_print.assert_called_with("Alert Message")
         assert base_app.prompt == "(New) "
@@ -3677,11 +3788,11 @@ def test_get_bottom_toolbar(base_app, monkeypatch):
 
     # Test enabled
     base_app.bottom_toolbar = True
-    monkeypatch.setattr(sys, 'argv', ['myapp.py'])
+    monkeypatch.setattr(sys, "argv", ["myapp.py"])
     toolbar = base_app.get_bottom_toolbar()
     assert isinstance(toolbar, list)
-    assert toolbar[0] == ('ansigreen', 'myapp.py')
-    assert toolbar[2][0] == 'ansicyan'
+    assert toolbar[0] == ("ansigreen", "myapp.py")
+    assert toolbar[2][0] == "ansicyan"
 
 
 def test_get_rprompt(base_app):
@@ -3695,34 +3806,35 @@ def test_get_rprompt(base_app):
     base_app.get_rprompt = lambda: expected_text
     assert base_app.get_rprompt() == expected_text
 
-    expected_formatted = FormattedText([('class:status', 'OK')])
+    expected_formatted = FormattedText([("class:status", "OK")])
     base_app.get_rprompt = lambda: expected_formatted
     assert base_app.get_rprompt() == expected_formatted
 
 
 def test_multiline_complete_statement_keyboard_interrupt(multiline_app, monkeypatch):
     # Mock read_input to raise KeyboardInterrupt
-    read_input_mock = mock.MagicMock(name='read_input', side_effect=KeyboardInterrupt)
+    read_input_mock = mock.MagicMock(name="read_input", side_effect=KeyboardInterrupt)
     monkeypatch.setattr("cmd2.Cmd.read_input", read_input_mock)
 
     # Mock poutput to verify ^C is printed
-    poutput_mock = mock.MagicMock(name='poutput')
-    monkeypatch.setattr(multiline_app, 'poutput', poutput_mock)
+    poutput_mock = mock.MagicMock(name="poutput")
+    monkeypatch.setattr(multiline_app, "poutput", poutput_mock)
 
     with pytest.raises(exceptions.EmptyStatement):
-        multiline_app._complete_statement('orate incomplete')
+        multiline_app._complete_statement("orate incomplete")
 
-    poutput_mock.assert_called_with('^C')
+    poutput_mock.assert_called_with("^C")
 
 
 def test_prompt_session_init_no_console_error(monkeypatch):
-    from prompt_toolkit.shortcuts import PromptSession
-
     from cmd2.cmd2 import NoConsoleScreenBufferError
+    from prompt_toolkit.shortcuts import PromptSession
 
     # Mock PromptSession to raise NoConsoleScreenBufferError on first call, then succeed
     valid_session_mock = mock.MagicMock(spec=PromptSession)
-    mock_session = mock.MagicMock(side_effect=[NoConsoleScreenBufferError, valid_session_mock])
+    mock_session = mock.MagicMock(
+        side_effect=[NoConsoleScreenBufferError, valid_session_mock]
+    )
     monkeypatch.setattr("cmd2.cmd2.PromptSession", mock_session)
 
     cmd2.Cmd()
@@ -3735,8 +3847,8 @@ def test_prompt_session_init_no_console_error(monkeypatch):
     # Check args of second call
     call_args = mock_session.call_args_list[1]
     kwargs = call_args[1]
-    assert isinstance(kwargs['input'], DummyInput)
-    assert isinstance(kwargs['output'], DummyOutput)
+    assert isinstance(kwargs["input"], DummyInput)
+    assert isinstance(kwargs["output"], DummyOutput)
 
 
 def test_no_console_screen_buffer_error_dummy():
@@ -3749,15 +3861,19 @@ def test_no_console_screen_buffer_error_dummy():
 
 def test_read_input_dynamic_prompt(base_app, monkeypatch):
     """Test that read_input uses a dynamic prompt when provided prompt matches app.prompt"""
-    input_str = 'some input'
+    input_str = "some input"
     base_app.use_rawinput = True
 
     # Mock PromptSession.prompt
     # Also mock patch_stdout to prevent it from attempting to access the Windows console buffer in a Windows test environment
     with (
-        mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=input_str) as mock_prompt,
-        mock.patch('cmd2.cmd2.patch_stdout'),
-        mock.patch('sys.stdin.isatty', mock.MagicMock(name='isatty', return_value=True)),
+        mock.patch(
+            "cmd2.cmd2.PromptSession.prompt", return_value=input_str
+        ) as mock_prompt,
+        mock.patch("cmd2.cmd2.patch_stdout"),
+        mock.patch(
+            "sys.stdin.isatty", mock.MagicMock(name="isatty", return_value=True)
+        ),
     ):
         # Call with exact app prompt
         line = base_app.read_input(base_app.prompt)
@@ -3779,16 +3895,20 @@ def test_read_input_dynamic_prompt(base_app, monkeypatch):
 
 def test_read_input_dynamic_prompt_with_history(base_app, monkeypatch):
     """Test that read_input uses a dynamic prompt when provided prompt matches app.prompt and history is provided"""
-    input_str = 'some input'
+    input_str = "some input"
     base_app.use_rawinput = True
-    custom_history = ['cmd1', 'cmd2']
+    custom_history = ["cmd1", "cmd2"]
 
     # Mock PromptSession.prompt
     # Also mock patch_stdout to prevent it from attempting to access the Windows console buffer in a Windows test environment
     with (
-        mock.patch('cmd2.cmd2.PromptSession.prompt', return_value=input_str) as mock_prompt,
-        mock.patch('cmd2.cmd2.patch_stdout'),
-        mock.patch('sys.stdin.isatty', mock.MagicMock(name='isatty', return_value=True)),
+        mock.patch(
+            "cmd2.cmd2.PromptSession.prompt", return_value=input_str
+        ) as mock_prompt,
+        mock.patch("cmd2.cmd2.patch_stdout"),
+        mock.patch(
+            "sys.stdin.isatty", mock.MagicMock(name="isatty", return_value=True)
+        ),
     ):
         # Call with exact app prompt and history
         line = base_app.read_input(base_app.prompt, history=custom_history)
@@ -3809,7 +3929,7 @@ def test_read_input_dynamic_prompt_with_history(base_app, monkeypatch):
 
 
 @pytest.mark.skipif(
-    sys.platform.startswith('win'),
+    sys.platform.startswith("win"),
     reason="Don't have a real Windows console with how we are currently running tests in GitHub Actions",
 )
 def test_pre_prompt_running_loop(base_app):
@@ -3830,14 +3950,14 @@ def test_pre_prompt_running_loop(base_app):
             completer=base_app.session.completer,
         )
 
-        loop_check = {'running': False}
+        loop_check = {"running": False}
 
         def my_pre_prompt():
             try:
                 asyncio.get_running_loop()
-                loop_check['running'] = True
+                loop_check["running"] = True
             except RuntimeError:
-                loop_check['running'] = False
+                loop_check["running"] = False
 
         base_app.pre_prompt = my_pre_prompt
 
@@ -3846,11 +3966,11 @@ def test_pre_prompt_running_loop(base_app):
 
         # Enable raw input and mock isatty to ensure self.session.prompt is used
         base_app.use_rawinput = True
-        with mock.patch('sys.stdin.isatty', return_value=True):
+        with mock.patch("sys.stdin.isatty", return_value=True):
             # patch_stdout is used in this branch. It should work with DummyOutput/PipeInput.
             base_app.read_input("prompt> ")
 
-        assert loop_check['running']
+        assert loop_check["running"]
 
 
 def test_get_bottom_toolbar_narrow_terminal(base_app, monkeypatch):
@@ -3858,25 +3978,25 @@ def test_get_bottom_toolbar_narrow_terminal(base_app, monkeypatch):
     import shutil
 
     base_app.bottom_toolbar = True
-    monkeypatch.setattr(sys, 'argv', ['myapp.py'])
+    monkeypatch.setattr(sys, "argv", ["myapp.py"])
 
     # Mock shutil.get_terminal_size to return a very small width (e.g. 5)
     # Calculated padding_size = 5 - len('myapp.py') - len(now) - 1
     # Since len(now) is ~29, this will definitely be < 1
-    monkeypatch.setattr(shutil, 'get_terminal_size', lambda: os.terminal_size((5, 20)))
+    monkeypatch.setattr(shutil, "get_terminal_size", lambda: os.terminal_size((5, 20)))
 
     toolbar = base_app.get_bottom_toolbar()
     assert isinstance(toolbar, list)
 
     # The padding (index 1) should be exactly 1 space
-    assert toolbar[1] == ('', ' ')
+    assert toolbar[1] == ("", " ")
 
 
 def test_async_alert_loop_not_available(base_app):
     import threading
 
     # Mock app but without loop attribute
-    mock_app = mock.MagicMock(spec=['is_running', 'invalidate'])
+    mock_app = mock.MagicMock(spec=["is_running", "invalidate"])
     mock_app.is_running = True
     base_app.session.app = mock_app
 

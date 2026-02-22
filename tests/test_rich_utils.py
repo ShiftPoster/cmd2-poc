@@ -2,31 +2,30 @@
 
 import pytest
 import rich.box
-from rich.console import Console
-from rich.style import Style
-from rich.table import Table
-from rich.text import Text
-
 from cmd2 import (
     Cmd2Style,
     Color,
 )
 from cmd2 import rich_utils as ru
+from rich.console import Console
+from rich.style import Style
+from rich.table import Table
+from rich.text import Text
 
 
 def test_cmd2_base_console() -> None:
     # Test the keyword arguments which are not allowed.
     with pytest.raises(TypeError) as excinfo:
         ru.Cmd2BaseConsole(force_terminal=True)
-    assert 'force_terminal' in str(excinfo.value)
+    assert "force_terminal" in str(excinfo.value)
 
     with pytest.raises(TypeError) as excinfo:
         ru.Cmd2BaseConsole(force_interactive=True)
-    assert 'force_interactive' in str(excinfo.value)
+    assert "force_interactive" in str(excinfo.value)
 
     with pytest.raises(TypeError) as excinfo:
         ru.Cmd2BaseConsole(theme=None)
-    assert 'theme' in str(excinfo.value)
+    assert "theme" in str(excinfo.value)
 
 
 def test_indented_text() -> None:
@@ -68,7 +67,7 @@ def test_indented_table() -> None:
 
 
 @pytest.mark.parametrize(
-    ('rich_text', 'string'),
+    ("rich_text", "string"),
     [
         (Text("Hello"), "Hello"),
         (Text("Hello\n"), "Hello\n"),
