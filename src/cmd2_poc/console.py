@@ -1,19 +1,29 @@
 import sys
 from contextlib import contextmanager
-from typing import IO, Iterator
+from typing import IO, Any, Iterator
 
-from cmd2.rich_utils import APP_THEME
+from cmd2.rich_utils import ALLOW_STYLE, APP_THEME, AllowStyle
 from rich.console import Console, ThemeContext
-from rich.highlighter import ReprHighlighter
-from rich.style import StyleType
-from rich.text import Text
-from rich.traceback import Traceback
 
-_DISALLOWED_ATTRIBUTES = {
-    "force_terminal": "Passing 'force_terminal' is not allowed. Its behavior is controlled by the 'ALLOW_STYLE' setting.",
-    "force_interactive": "Passing 'force_interactive' is not allowed. Its behavior is controlled by the 'ALLOW_STYLE' setting.",
-    "theme": "Passing 'theme' is not allowed. Its behavior is controlled by the global APP_THEME and set_theme().",
-}
+_ATTRIBUTES = (
+    "_force_terminal",
+    "is_interactive",
+    "_thread_locals",
+    "soft_wrap",
+    "_markup",
+    "_emoji",
+    "_highlight",
+    "file",
+)
+
+
+def verify_updatable(console: Console | None = None):
+    if console is None:
+        console = Console()
+    # Make sure they didnt update something under my 👃
+    missing = tuple(_ for _ in _ATTRIBUTES if not hasattr(console, _))
+    if missing:
+        raise AttributeError(f"Console object missing these attributes: {missing}")
 
 
 def _on_broken_pipe(self: Console) -> None:
@@ -23,24 +33,58 @@ def _on_broken_pipe(self: Console) -> None:
     raise
 
 
+def get_udpate(
+    file: IO[str],
+    soft_wrap: bool = False,
+    markup: bool = True,
+    emoji: bool = True,
+    highlight: bool = True,
+) -> dict[str, Any]:
+    force_terminal: bool | None = None
+    force_interactive: bool | None = None
+    if ALLOW_STYLE == AllowStyle.ALWAYS:
+        force_terminal = True
+
+        # Turn off interactive mode if dest is not actually a terminal which supports it
+        tmp_console = Console(file=file)
+        force_interactive = tmp_console.is_interactive
+    elif ALLOW_STYLE == AllowStyle.NEVER:
+        force_terminal = False
+    update_console = Console(
+        soft_wrap=soft_wrap,
+        markup=markup,
+        emoji=emoji,
+        highlight=highlight,
+        file=file,
+        force_interactive=force_interactive,
+        force_terminal=force_terminal,
+    )
+    verify_updatable(update_console)
+    update = {}
+    for attr in _ATTRIBUTES:
+        update[attr] = getattr(update_console, attr)
+    update["on_broken_pipe"] = _on_broken_pipe  # 🙈
+    return update
+
+
 @contextmanager
-def state_base(console: Console, **attrs) -> Iterator[ThemeContext]:
+def state_base(
+    console: Console,
+    file: IO[str],
+    soft_wrap: bool = False,
+    markup: bool = True,
+    emoji: bool = True,
+    highlight: bool = True,
+) -> Iterator[ThemeContext]:
     backup = {}
-    attrs.setdefault("on_broken_pipe", _on_broken_pipe)
 
-    # These aren't allowed 🙅‍♂️
-    # FIXME: these go to private attributes from __init__
-    for attr, error in _DISALLOWED_ATTRIBUTES.items():
-        if attr in attrs:
-            # Naughty! 😒
-            raise TypeError(error)
-
-    # Make sure they didnt update something under my 👃
-    missing = tuple(_ for _ in attrs if not hasattr(console, _))
-    if missing:
-        raise AttributeError(f"Console object missing these attributes: {missing}")
-
-    for key, value in attrs.items():
+    for key, value in get_udpate(
+        file=file,
+        soft_wrap=soft_wrap,
+        markup=markup,
+        emoji=emoji,
+        highlight=highlight,
+    ).items():
         # Create backup ➡️💾
         backup[key] = getattr(console, key)
         # Make adjustments 🔨
@@ -65,9 +109,9 @@ def state_general(
     with state_base(
         console,
         soft_wrap=True,
-        _markup=False,
-        _emoji=False,
-        _highlight=False,
+        markup=False,
+        emoji=False,
+        highlight=False,
         file=file,
     ) as _:
         yield _
@@ -86,9 +130,9 @@ def state_argparser(console: Console, file: IO[str]) -> Iterator[ThemeContext]:
     """I am not sure if this one is feasible because i couldnt find references to `Cmd2RichArgparseConsole` in cmd2."""
     with state_base(
         console,
-        _markup=False,
-        _emoji=False,
-        _highlight=False,
+        markup=False,
+        emoji=False,
+        highlight=False,
         file=file,
     ) as _:
         yield _
