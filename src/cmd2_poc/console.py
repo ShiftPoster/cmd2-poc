@@ -1,6 +1,7 @@
 import sys
 from contextlib import contextmanager
 from typing import IO, Any, Iterator
+from enum import Enum
 
 from cmd2.rich_utils import ALLOW_STYLE, APP_THEME, AllowStyle
 from rich.console import Console, ThemeContext
@@ -13,8 +14,19 @@ _ATTRIBUTES = (
     "_markup",
     "_emoji",
     "_highlight",
-    "file",
+    "_file",
 )
+
+
+def _on_broken_pipe(self: Console) -> None:
+    """Override which raises BrokenPipeError instead of SystemExit."""
+    # NOTE: The obvious downside to not subclassing Console
+    self.quiet = True
+    raise
+
+
+class _Methods(Enum):
+    on_broken_pipe = _on_broken_pipe
 
 
 def verify_updatable(console: Console | None = None):
@@ -24,13 +36,6 @@ def verify_updatable(console: Console | None = None):
     missing = tuple(_ for _ in _ATTRIBUTES if not hasattr(console, _))
     if missing:
         raise AttributeError(f"Console object missing these attributes: {missing}")
-
-
-def _on_broken_pipe(self: Console) -> None:
-    """Override which raises BrokenPipeError instead of SystemExit."""
-    # NOTE: The obvious downside to not subclassing Console
-    self.quiet = True
-    raise
 
 
 def get_udpate(
@@ -63,7 +68,9 @@ def get_udpate(
     update = {}
     for attr in _ATTRIBUTES:
         update[attr] = getattr(update_console, attr)
-    update["on_broken_pipe"] = _on_broken_pipe  # 🙈
+    # 🙈⚠️ This will change the __dict__
+    for method in _Methods:
+        update[method.name] = method.value
     return update
 
 
@@ -77,6 +84,7 @@ def state_base(
     highlight: bool = True,
 ) -> Iterator[ThemeContext]:
     backup = {}
+    to_pop = (_ for _ in _Methods if _.name not in console.__dict__)
 
     for key, value in get_udpate(
         file=file,
@@ -100,6 +108,9 @@ def state_base(
         # Restore backup 💾➡️
         for key, value in backup.items():
             setattr(console, key, value)
+        # Restore console.__dict__ 🙊
+        for method in to_pop:
+            console.__dict__.pop(method.name, None)
 
 
 @contextmanager
