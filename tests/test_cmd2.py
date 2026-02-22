@@ -13,12 +13,12 @@ from unittest import mock
 
 import cmd2
 import pytest
+from cmd2 import Completions  # ??? not there
 from cmd2 import (
     COMMAND_NAME,
     Cmd2Style,
     Color,
     CommandSet,
-    Completions,  # ??? not there
     RichPrintKwargs,
     clipboard,
     constants,

@@ -1,7 +1,7 @@
 import sys
 from contextlib import contextmanager
-from typing import IO, Any, Iterator
 from enum import Enum
+from typing import IO, Any, Iterator
 
 from cmd2.rich_utils import ALLOW_STYLE, APP_THEME, AllowStyle
 from rich.console import Console, ThemeContext
