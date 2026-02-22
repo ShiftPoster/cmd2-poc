@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cmd2-poc"
+version = "0.0.0"
+dependencies = [
+    "cmd2",
+    "rich",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
