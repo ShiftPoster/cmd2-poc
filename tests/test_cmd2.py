@@ -18,7 +18,7 @@ from cmd2 import (
     Cmd2Style,
     Color,
     CommandSet,
-    Completions,
+    Completions,  # ??? not there
     RichPrintKwargs,
     clipboard,
     constants,
