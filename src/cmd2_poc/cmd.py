@@ -112,5 +112,8 @@ class MyCmd(Cmd):
         self.perror(string)
         self.pwarning(string)
 
-    def do_exc(self, *args, **kwargs):
-        raise Exception("You have successfully raised an exception!")
+    def do_err(self, *args, **kwargs):
+        raise Exception("You have successfully raised an error!")
+
+    def do_perr(self, *args, **kwargs):
+        raise BrokenPipeError("Pipe is broken!")
