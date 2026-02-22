@@ -26,7 +26,7 @@ def _on_broken_pipe(self: Console) -> None:
 
 
 @contextmanager
-def cmd2_state_base(console: Console, **attrs) -> Iterator[ThemeContext]:
+def state_base(console: Console, **attrs) -> Iterator[ThemeContext]:
     backup = {}
     attrs.setdefault("on_broken_pipe", _on_broken_pipe)
 
@@ -61,10 +61,10 @@ def cmd2_state_base(console: Console, **attrs) -> Iterator[ThemeContext]:
 
 
 @contextmanager
-def cmd2_state_general(
+def state_general(
     console: Console, file: IO[str] = sys.stdout
 ) -> Iterator[ThemeContext]:
-    with cmd2_state_base(
+    with state_base(
         console,
         soft_wrap=True,
         _markup=False,
@@ -76,17 +76,17 @@ def cmd2_state_general(
 
 
 @contextmanager
-def cmd2_state_exception(
+def state_exception(
     console: Console, file: IO[str] = sys.stderr
 ) -> Iterator[ThemeContext]:
-    with cmd2_state_general(console, file=file) as _:
+    with state_general(console, file=file) as _:
         yield _
 
 
 @contextmanager
-def cmd2_state_argparser(console: Console, file: IO[str]) -> Iterator[ThemeContext]:
+def state_argparser(console: Console, file: IO[str]) -> Iterator[ThemeContext]:
     """I am not sure if this one is feasible because i couldnt find references to `Cmd2RichArgparseConsole` in cmd2."""
-    with cmd2_state_base(
+    with state_base(
         console,
         _markup=False,
         _emoji=False,
@@ -120,7 +120,7 @@ class MyCmd(Cmd):
         prepared_objects = prepare_objects_for_rendering(*objects)
 
         try:
-            with cmd2_state_general(self.console, file):
+            with state_general(self.console, file):
                 self.console.print(
                     *prepared_objects,
                     sep=sep,
@@ -134,7 +134,7 @@ class MyCmd(Cmd):
                 )
         except BrokenPipeError:
             if self.broken_pipe_warning and file != sys.stderr:
-                with cmd2_state_general(self.console, file):
+                with state_general(self.console, file):
                     self.console.print(self.broken_pipe_warning)
 
     def pexcept(
@@ -152,7 +152,7 @@ class MyCmd(Cmd):
                 max_frames=0,  # 0 means full traceback.
                 word_wrap=True,  # Wrap long lines of code instead of truncate
             )
-            with cmd2_state_exception(self.console):
+            with state_exception(self.console):
                 self.console.print(traceback)
                 self.console.print()
             return
@@ -183,7 +183,7 @@ class MyCmd(Cmd):
             )
             final_msg.append(help_msg)
 
-        with cmd2_state_exception(self.console):
+        with state_exception(self.console):
             self.console.print(final_msg)
             self.console.print()
 
